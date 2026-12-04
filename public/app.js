@@ -1,0 +1,231 @@
+const slots = [
+  ["hukumet-giris", "Hükümet Girişi"],
+  ["hukumet-cikis", "Hükümet Çıkışı"],
+  ["muhalefet-giris", "Muhalefet Girişi"],
+  ["muhalefet-cikis", "Muhalefet Çıkışı"],
+];
+const genderNames = { kadin: "Kadın", erkek: "Erkek", "ikili-disinda": "İkili cinsiyet sistemi dışında", "belirtmek-istemiyorum": "Belirtmek istemiyorum" };
+const educationNames = { lise: "Lise", "on-lisans": "Ön lisans", lisans: "Lisans", "yuksek-lisans": "Yüksek lisans", doktora: "Doktora", diger: "Diğer" };
+const mealNames = { standart: "Standart", vejetaryen: "Vejetaryen", vegan: "Veganım" };
+let registrationStats = null;
+let adminEntries = [];
+let currentDraw = null;
+const adminRoute = /^\/yonetici\/?$/.test(location.pathname);
+
+const $ = (selector) => document.querySelector(selector);
+const form = $("#registration-form");
+const formAlert = $("#form-alert");
+const submitButton = $("#submit-button");
+const participantTabs = [...document.querySelectorAll("[data-participant-step]")];
+const participantSteps = [$("#participant-step-1"), $("#participant-step-2")];
+let activeParticipantStep = 1;
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+}
+async function api(path, options = {}) {
+  const response = await fetch(path, { credentials: "same-origin", ...options, headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), ...options.headers } });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "İstek tamamlanamadı.");
+  return data;
+}
+function showAlert(message, target = formAlert) { target.textContent = message; target.hidden = false; }
+
+function updateSubmitState() {
+  if (!submitButton) return;
+  submitButton.disabled = Boolean(currentDraw) || !form.checkValidity() || !form.elements.privacyAccepted.checked;
+  submitButton.querySelector("span").textContent = currentDraw ? "Başvurular kapandı" : "Takım başvurusunu gönder";
+}
+
+function setParticipantStep(step) {
+  activeParticipantStep = step;
+  participantSteps.forEach((panel, index) => { panel.hidden = index + 1 !== step; });
+  participantTabs.forEach((tab) => {
+    const selected = Number(tab.dataset.participantStep) === step;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    tab.classList.toggle("is-active", selected);
+  });
+  if (step === 2) updateSubmitState();
+}
+
+function moveToParticipantStep(step) {
+  formAlert.hidden = true;
+  setParticipantStep(step);
+  participantSteps[step - 1].querySelector("input, select, button")?.focus({ preventScroll: true });
+}
+
+participantTabs.forEach((tab) => tab.addEventListener("click", () => moveToParticipantStep(Number(tab.dataset.participantStep))));
+setParticipantStep(1);
+
+function renderStats() {
+  if (!registrationStats) return;
+  const people = registrationStats.people;
+  $("#people-count").textContent = people;
+  updateSubmitState();
+}
+function renderDrawResults(draw, target) {
+  if (!draw) { target.hidden = true; target.innerHTML = ""; return; }
+  target.hidden = false;
+  target.innerHTML = `<div class="draw-results-heading"><div><p class="eyebrow"><span class="eyebrow-line"></span> ŞEFFAF VE DOĞRULANABİLİR KURA</p><h2>${target.id === "public-draw-results" ? "Müsabaka eşleşmeleri" : "Kura sonuçları"}</h2></div><span class="draw-badge">KURA TAMAMLANDI</span></div>
+    <p class="draw-proof">Taahhüt özeti <code>${escapeHTML(draw.seedHash)}</code> · Kura tohumu <code>${escapeHTML(draw.seed)}</code></p>
+    <p class="draw-method">${escapeHTML(draw.algorithm)}</p>
+    <div class="round-grid">${draw.assignments.map((round) => `<article class="round-card"><div class="round-heading"><strong>Müsabaka ${round.round}</strong><span>4 takım</span></div>${slots.map(([key, label]) => `<div class="round-slot"><span>${label}</span><strong>${escapeHTML(round.slots[key])}</strong></div>`).join("")}</article>`).join("")}</div>`;
+}
+async function refreshPublicData() {
+  try {
+    const [stats, result] = await Promise.all([api("/api/teams"), api("/api/draw")]);
+    registrationStats = stats;
+    currentDraw = result.draw;
+    renderStats();
+    renderDrawResults(currentDraw, $("#public-draw-results"));
+  } catch {
+    $("#people-count").textContent = "—";
+    submitButton.disabled = true;
+  }
+}
+
+form.addEventListener("input", () => { formAlert.hidden = true; updateSubmitState(); });
+form.addEventListener("change", () => { formAlert.hidden = true; updateSubmitState(); });
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  formAlert.hidden = true;
+  if (activeParticipantStep === 1) { moveToParticipantStep(2); return; }
+  if (!form.reportValidity()) return;
+  const values = Object.fromEntries(new FormData(form).entries());
+  const participants = [1, 2].map((number) => ({
+    fullName: values[`p${number}FullName`],
+    gender: values[`p${number}Gender`],
+    email: values[`p${number}Email`],
+    phone: values[`p${number}Phone`],
+    birthDate: values[`p${number}BirthDate`],
+    education: values[`p${number}Education`],
+    meal: values[`p${number}Meal`],
+  }));
+  const registration = { teamName: values.teamName, participants, privacyAccepted: form.elements.privacyAccepted.checked };
+  submitButton.disabled = true;
+  submitButton.querySelector("span").textContent = "Gönderiliyor…";
+  try {
+    await api("/api/register", { method: "POST", body: JSON.stringify(registration) });
+    form.hidden = true;
+    $("#success-panel").hidden = false;
+    await refreshPublicData();
+    $("#success-panel").scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (error) {
+    showAlert(error.message);
+    updateSubmitState();
+    await refreshPublicData();
+  }
+});
+
+const adminDialog = $("#admin-dialog");
+$("#admin-login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const { email, password } = event.currentTarget.elements;
+  const button = event.currentTarget.querySelector("button[type='submit']");
+  button.disabled = true;
+  try {
+    await api("/api/admin/login", { method: "POST", body: JSON.stringify({ email: email.value, password: password.value }) });
+    adminDialog.close();
+    email.value = "";
+    password.value = "";
+    await loadAdminEntries();
+  } catch (error) { showAlert(error.message, $("#login-alert")); }
+  finally { button.disabled = false; }
+});
+
+async function loadAdminEntries() {
+  try {
+    const [data, stats, drawData] = await Promise.all([api("/api/admin/entries"), api("/api/teams"), api("/api/draw")]);
+    adminEntries = data.entries;
+    registrationStats = stats;
+    currentDraw = drawData.draw;
+    renderStats();
+    renderAdminEntries();
+    renderDrawConsole();
+    renderDrawResults(currentDraw, $("#draw-results"));
+    $("#admin-panel").hidden = false;
+    $("#admin-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (error) {
+    if (error.message.includes("oturumu")) {
+      adminDialog.showModal();
+      showAlert("Oturumunuz sona erdi. Yeniden giriş yapın.", $("#login-alert"));
+    } else showAlert(error.message);
+  }
+}
+function renderAdminEntries() {
+  const body = $("#admin-entries");
+  const fullTeams = registrationStats?.completeTeams || 0;
+  const registered = registrationStats?.people || 0;
+  const roundText = currentDraw ? `${currentDraw.assignments.length} müsabaka` : "Her müsabakada 4 takım";
+  $("#admin-summary").innerHTML = `<span><strong>${registered}</strong> yarışmacı</span><span><strong>${fullTeams}</strong> tamamlanmış takım</span><span><strong>${roundText}</strong></span>`;
+  if (!adminEntries.length) { body.innerHTML = '<tr><td class="empty-row" colspan="5">Henüz başvuru yok.</td></tr>'; return; }
+  body.innerHTML = adminEntries.map((entry) => `<tr>
+    <td><strong>${escapeHTML(entry.fullName)}</strong><div class="table-sub">${escapeHTML(genderNames[entry.gender] || entry.gender)}</div></td>
+    <td><strong>${escapeHTML(entry.teamName)}</strong><div class="table-sub">Yarışmacı ${entry.participantNumber}</div></td>
+    <td>${escapeHTML(entry.email)}<div class="table-sub">${escapeHTML(entry.phone)}</div></td>
+    <td>${escapeHTML(entry.birthDate)}<div class="table-sub">${escapeHTML(educationNames[entry.education] || entry.education)} · ${escapeHTML(mealNames[entry.meal] || entry.meal)}</div></td>
+    <td>${entry.participantNumber === 1 ? `<button class="delete-entry" type="button" data-delete-team="${Number(entry.teamId)}" aria-label="${escapeHTML(entry.teamName)} takımının iki kaydını sil" ${currentDraw ? "disabled" : ""}>Takımı sil</button>` : ""}</td>
+  </tr>`).join("");
+  body.querySelectorAll("[data-delete-team]").forEach((button) => button.addEventListener("click", async () => {
+    const entry = adminEntries.find((item) => item.teamId === Number(button.dataset.deleteTeam));
+    if (!entry || !window.confirm(`${entry.teamName} takımının iki yarışmacı kaydını da silmek istiyor musunuz?`)) return;
+    try { await api(`/api/admin/teams/${entry.teamId}`, { method: "DELETE" }); await loadAdminEntries(); await refreshPublicData(); }
+    catch (error) { showAlert(error.message); }
+  }));
+}
+function renderDrawConsole() {
+  const ready = registrationStats?.completeTeams >= 4 && registrationStats?.incompleteTeams === 0 && registrationStats?.remainder === 0;
+  const consoleBox = $("#draw-console");
+  if (currentDraw) {
+    consoleBox.innerHTML = `<div class="draw-callout"><div><strong>Kura tamamlandı</strong><p>${currentDraw.assignments.length} müsabakada her takım bir kez yer aldı. Kura bütünlüğü için kayıtlar kapalı.</p></div><span class="draw-badge">${currentDraw.assignments.length} MÜSABAKA</span></div>`;
+    return;
+  }
+  const complete = registrationStats?.completeTeams || 0;
+  const remainder = registrationStats?.remainder || 0;
+  const status = ready
+    ? `${complete} takım, ${registrationStats.rounds} müsabakaya hazır. Her takım bir kez ve rastgele bir pozisyona yerleşir.`
+    : registrationStats?.incompleteTeams
+      ? `${registrationStats.incompleteTeams} takımın iki yarışmacı kaydı tamamlanmalı.`
+      : complete < 4
+        ? `Kura için en az 4 tamamlanmış takım gerekiyor. Şu an ${complete} takım kayıtlı.`
+        : `${remainder} takım daha tamamlandığında kura açılır. Her müsabakada tam 4 takım bulunur.`;
+  consoleBox.innerHTML = `<div class="draw-callout"><div><strong>Adil kura sistemi</strong><p>${status}</p></div><button class="draw-button" id="draw-now" type="button" ${ready ? "" : "disabled"}>${registrationStats?.drawStatus === "drawing" ? "Kurayı tamamla" : "Kura çek"}<span aria-hidden="true">↗</span></button></div>`;
+  $("#draw-now").addEventListener("click", async (event) => {
+    if (!window.confirm(`${complete} takımı ${registrationStats.rounds} müsabakaya dağıtıp kayıtları kilitleyeceksiniz. Kura bir kez çekilir. Devam edilsin mi?`)) return;
+    const button = event.currentTarget;
+    button.disabled = true;
+    button.querySelector("span").textContent = "Çekiliyor…";
+    try { await api("/api/admin/draw", { method: "POST", body: "{}" }); await refreshPublicData(); await loadAdminEntries(); }
+    catch (error) { showAlert(error.message); button.disabled = false; renderDrawConsole(); }
+  });
+}
+
+$("#export-csv").addEventListener("click", () => {
+  const columns = ["Takım", "Kişi Sırası", "Ad Soyad", "Cinsiyet", "E-posta", "Telefon", "Doğum Tarihi", "Öğrenim Durumu", "Yemek Tercihi", "Kayıt Zamanı"];
+  const rows = adminEntries.map((entry) => [entry.teamName, entry.participantNumber, entry.fullName, genderNames[entry.gender], entry.email, entry.phone, entry.birthDate, educationNames[entry.education], mealNames[entry.meal], entry.createdAt]);
+  const safe = (value) => { let text = String(value ?? "").replace(/[\r\n]+/g, " "); if (/^[=+@-]/.test(text)) text = `'${text}`; return `"${text.replaceAll('"', '""')}"`; };
+  const csv = [columns, ...rows].map((row) => row.map(safe).join(",")).join("\r\n");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" }));
+  link.download = "munazara-yarismaci-kayitlari.csv";
+  link.click();
+  URL.revokeObjectURL(link.href);
+});
+$("#admin-logout").addEventListener("click", async () => {
+  try { await api("/api/admin/logout", { method: "POST", body: "{}" }); }
+  finally {
+    $("#admin-panel").hidden = true;
+    adminEntries = [];
+    if (adminRoute) adminDialog.showModal();
+  }
+});
+const privacyDialog = $("#privacy-dialog");
+$("#privacy-open").addEventListener("click", (event) => { event.preventDefault(); privacyDialog.showModal(); });
+$("#footer-privacy").addEventListener("click", (event) => { event.preventDefault(); privacyDialog.showModal(); });
+if (adminRoute) {
+  document.body.classList.add("admin-route");
+  const routeLink = $("#admin-open");
+  routeLink.href = "/";
+  routeLink.innerHTML = '<span aria-hidden="true">←</span> Başvuru sayfası';
+  loadAdminEntries();
+} else refreshPublicData();
