@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#1e201e"/><path d="M14 47V17h7l11 15 11-15h7v30h-8V30L32 43 22 30v17z" fill="#fffefa"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="190 30 790 790">
+  <defs>
+    <clipPath id="badge"><circle cx="585" cy="423" r="389" /></clipPath>
+  </defs>
+  <image href="assets/munazara-toplulugu.jpeg" width="1170" height="851" preserveAspectRatio="none" clip-path="url(#badge)" />
+</svg>
