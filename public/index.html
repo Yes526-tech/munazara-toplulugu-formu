@@ -7,7 +7,7 @@
     <meta name="description" content="Selçuk Üniversitesi Münazara Topluluğu yarışmacı kayıt formu." />
     <title>Yarışmacı Kaydı | Münazara Topluluğu</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/styles.css?v=6" />
+    <link rel="stylesheet" href="/styles.css?v=7" />
   </head>
   <body>
     <div class="page-shell">
@@ -58,6 +58,9 @@
                   <label class="field"><span>Doğum tarihi <i>*</i></span><input name="p1BirthDate" type="date" autocomplete="section-p1 bday" required /></label>
                   <label class="field"><span>Öğrenim durumu <i>*</i></span><select name="p1Education" required><option value="" disabled selected>Seçim yapın</option><option value="lise">Lise</option><option value="on-lisans">Ön lisans</option><option value="lisans">Lisans</option><option value="yuksek-lisans">Yüksek lisans</option><option value="doktora">Doktora</option><option value="diger">Diğer</option></select></label>
                   <fieldset class="meal-fieldset"><legend>Yemek tercihi <i>*</i></legend><div class="meal-options"><label class="meal-option"><input type="radio" name="p1Meal" value="standart" required /><span class="meal-radio"></span><span><strong>Standart</strong></span></label><label class="meal-option"><input type="radio" name="p1Meal" value="vejetaryen" /><span class="meal-radio"></span><span><strong>Vejetaryen</strong></span></label><label class="meal-option"><input type="radio" name="p1Meal" value="vegan" /><span class="meal-radio"></span><span><strong>Veganım</strong></span></label></div></fieldset>
+                </div><div class="consent-list" aria-label="Yarışmacı 1 onayları">
+                  <label class="privacy-check"><input id="p1-privacy-accepted" type="checkbox" name="p1PrivacyAccepted" required disabled /><span class="checkmark"></span><span><a href="#privacy" data-privacy-consent="p1-privacy-accepted">KVKK Aydınlatma Metni</a>'ni okudum ve anladım. <i>*</i></span></label>
+                  <label class="privacy-check"><input id="p1-food-disclaimer-accepted" type="checkbox" name="p1FoodDisclaimerAccepted" required disabled /><span class="checkmark"></span><span><a href="#food-disclaimer" data-food-consent="p1-food-disclaimer-accepted">Yemek ve alerji bilgilendirmesini</a> okudum ve anladım. <i>*</i></span></label>
                 </div></fieldset>
                 <fieldset class="participant-card" id="participant-step-2" role="tabpanel" aria-labelledby="participant-tab-2" hidden><legend><span>02</span> Yarışmacı 2</legend><div class="participant-fields">
                   <label class="field"><span>Ad soyad <i>*</i></span><input name="p2FullName" autocomplete="section-p2 name" placeholder="Adınızı ve soyadınızı yazın" required minlength="2" maxlength="120" /></label>
@@ -67,11 +70,10 @@
                   <label class="field"><span>Doğum tarihi <i>*</i></span><input name="p2BirthDate" type="date" autocomplete="section-p2 bday" required /></label>
                   <label class="field"><span>Öğrenim durumu <i>*</i></span><select name="p2Education" required><option value="" disabled selected>Seçim yapın</option><option value="lise">Lise</option><option value="on-lisans">Ön lisans</option><option value="lisans">Lisans</option><option value="yuksek-lisans">Yüksek lisans</option><option value="doktora">Doktora</option><option value="diger">Diğer</option></select></label>
                   <fieldset class="meal-fieldset"><legend>Yemek tercihi <i>*</i></legend><div class="meal-options"><label class="meal-option"><input type="radio" name="p2Meal" value="standart" required /><span class="meal-radio"></span><span><strong>Standart</strong></span></label><label class="meal-option"><input type="radio" name="p2Meal" value="vejetaryen" /><span class="meal-radio"></span><span><strong>Vejetaryen</strong></span></label><label class="meal-option"><input type="radio" name="p2Meal" value="vegan" /><span class="meal-radio"></span><span><strong>Veganım</strong></span></label></div></fieldset>
+                </div><div class="consent-list" aria-label="Yarışmacı 2 onayları">
+                  <label class="privacy-check"><input id="p2-privacy-accepted" type="checkbox" name="p2PrivacyAccepted" required disabled /><span class="checkmark"></span><span><a href="#privacy" data-privacy-consent="p2-privacy-accepted">KVKK Aydınlatma Metni</a>'ni okudum ve anladım. <i>*</i></span></label>
+                  <label class="privacy-check"><input id="p2-food-disclaimer-accepted" type="checkbox" name="p2FoodDisclaimerAccepted" required disabled /><span class="checkmark"></span><span><a href="#food-disclaimer" data-food-consent="p2-food-disclaimer-accepted">Yemek ve alerji bilgilendirmesini</a> okudum ve anladım. <i>*</i></span></label>
                 </div></fieldset>
-              </div>
-              <div class="consent-list" aria-label="Başvuru onayları">
-                <label class="privacy-check"><input id="privacy-accepted" type="checkbox" name="privacyAccepted" required disabled /><span class="checkmark"></span><span><a href="#privacy" id="privacy-open">KVKK Aydınlatma Metni</a>'ni okudum ve anladım. <i>*</i></span></label>
-                <label class="privacy-check"><input id="food-disclaimer-accepted" type="checkbox" name="foodDisclaimerAccepted" required disabled /><span class="checkmark"></span><span><a href="#food-disclaimer" id="food-disclaimer-open">Yemek ve alerji bilgilendirmesini</a> okudum ve anladım. <i>*</i></span></label>
               </div>
               <div class="form-bottom"><button class="submit-button" id="submit-button" type="submit" disabled><span>Takım başvurusunu gönder</span><span aria-hidden="true">↗</span></button></div>
             </form>

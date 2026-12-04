@@ -16,8 +16,9 @@ const $ = (selector) => document.querySelector(selector);
 const form = $("#registration-form");
 const formAlert = $("#form-alert");
 const submitButton = $("#submit-button");
-const privacyCheckbox = $("#privacy-accepted");
-const foodDisclaimerCheckbox = $("#food-disclaimer-accepted");
+const privacyCheckboxes = [$("#p1-privacy-accepted"), $("#p2-privacy-accepted")];
+const foodDisclaimerCheckboxes = [$("#p1-food-disclaimer-accepted"), $("#p2-food-disclaimer-accepted")];
+const consentCheckboxes = [...privacyCheckboxes, ...foodDisclaimerCheckboxes];
 const participantTabs = [...document.querySelectorAll("[data-participant-step]")];
 const participantSteps = [$("#participant-step-1"), $("#participant-step-2")];
 let activeParticipantStep = 1;
@@ -34,7 +35,7 @@ function showAlert(message, target = formAlert) { target.textContent = message; 
 
 function updateSubmitState() {
   if (!submitButton) return;
-  submitButton.disabled = Boolean(currentDraw) || !form.checkValidity() || !privacyCheckbox.checked || !foodDisclaimerCheckbox.checked;
+  submitButton.disabled = Boolean(currentDraw) || !form.checkValidity() || consentCheckboxes.some((checkbox) => !checkbox.checked);
   submitButton.querySelector("span").textContent = currentDraw ? "Başvurular kapandı" : "Takım başvurusunu gönder";
 }
 
@@ -98,8 +99,11 @@ form.addEventListener("submit", async (event) => {
     invalidControl.reportValidity();
     return;
   }
-  if (!privacyCheckbox.checked || !foodDisclaimerCheckbox.checked) {
-    showAlert("Göndermek için KVKK ve yemek/alerji bilgilendirmelerini okuyup onaylayın.");
+  const uncheckedConsent = consentCheckboxes.find((checkbox) => !checkbox.checked);
+  if (uncheckedConsent) {
+    const missingStep = participantSteps.findIndex((panel) => panel.contains(uncheckedConsent));
+    if (missingStep >= 0 && activeParticipantStep !== missingStep + 1) setParticipantStep(missingStep + 1);
+    showAlert(`Yarışmacı ${missingStep + 1} için KVKK ve yemek/alerji onaylarını tamamlayın.`);
     return;
   }
   const values = Object.fromEntries(new FormData(form).entries());
@@ -115,8 +119,8 @@ form.addEventListener("submit", async (event) => {
   const registration = {
     teamName: values.teamName,
     participants,
-    privacyAccepted: privacyCheckbox.checked,
-    foodDisclaimerAccepted: foodDisclaimerCheckbox.checked,
+    privacyAccepted: privacyCheckboxes.map((checkbox) => checkbox.checked),
+    foodDisclaimerAccepted: foodDisclaimerCheckboxes.map((checkbox) => checkbox.checked),
   };
   submitButton.disabled = true;
   submitButton.querySelector("span").textContent = "Gönderiliyor…";
@@ -236,21 +240,38 @@ $("#admin-logout").addEventListener("click", async () => {
   }
 });
 const privacyDialog = $("#privacy-dialog");
-$("#privacy-open").addEventListener("click", (event) => { event.preventDefault(); privacyDialog.showModal(); });
-$("#footer-privacy").addEventListener("click", (event) => { event.preventDefault(); privacyDialog.showModal(); });
 const foodDisclaimerDialog = $("#food-disclaimer-dialog");
-$("#food-disclaimer-open").addEventListener("click", (event) => { event.preventDefault(); foodDisclaimerDialog.showModal(); });
+let pendingConsentCheckbox = null;
+document.querySelectorAll("[data-privacy-consent]").forEach((link) => link.addEventListener("click", (event) => {
+  event.preventDefault();
+  pendingConsentCheckbox = document.getElementById(link.dataset.privacyConsent);
+  privacyDialog.showModal();
+}));
+document.querySelectorAll("[data-food-consent]").forEach((link) => link.addEventListener("click", (event) => {
+  event.preventDefault();
+  pendingConsentCheckbox = document.getElementById(link.dataset.foodConsent);
+  foodDisclaimerDialog.showModal();
+}));
+$("#footer-privacy").addEventListener("click", (event) => {
+  event.preventDefault();
+  pendingConsentCheckbox = null;
+  privacyDialog.showModal();
+});
 $("#privacy-read-confirm").addEventListener("click", () => {
-  privacyCheckbox.disabled = false;
+  const checkbox = pendingConsentCheckbox;
+  if (checkbox) checkbox.disabled = false;
+  pendingConsentCheckbox = null;
   privacyDialog.close();
   updateSubmitState();
-  privacyCheckbox.focus();
+  checkbox?.focus();
 });
 $("#food-disclaimer-read-confirm").addEventListener("click", () => {
-  foodDisclaimerCheckbox.disabled = false;
+  const checkbox = pendingConsentCheckbox;
+  if (checkbox) checkbox.disabled = false;
+  pendingConsentCheckbox = null;
   foodDisclaimerDialog.close();
   updateSubmitState();
-  foodDisclaimerCheckbox.focus();
+  checkbox?.focus();
 });
 if (adminRoute) {
   document.body.classList.add("admin-route");

@@ -128,13 +128,14 @@ body .field input:user-invalid{border-color:var(--red)}
 .field input::placeholder{color:#a1998e;font:italic 12px var(--sans);letter-spacing:.01em;opacity:1}
 .field input:focus,.field select:focus{border-color:#c68275;border-bottom-color:var(--red);background:#fffefa;box-shadow:0 0 0 3px #c23b2a12}
 .field input:invalid:not(:placeholder-shown):not(:user-invalid){border-color:#e2ded5}
-.consent-list{display:grid;gap:10px;margin-top:18px;padding-top:17px;border-top:1px solid #e9e7e0}
-.consent-list .privacy-check{align-items:center;gap:11px;min-height:52px;padding:12px 14px;border:1px solid #e3e0d8;border-radius:8px;background:#fbfaf6;color:#686961;font-size:10px;line-height:1.55}
-.consent-list .privacy-check:has(input:disabled){background:#f7f6f1}
-.consent-list .privacy-check input:disabled+.checkmark{background:#f5f4ef;border-color:#d2d0c8}
+.consent-list{display:grid;gap:7px;margin-top:16px}
+.consent-list .privacy-check{align-items:flex-start;gap:9px;min-height:0;margin:0;padding:3px 0;border:0;border-radius:0;background:transparent;color:#686961;font-size:10px;line-height:1.6}
+.consent-list .privacy-check .checkmark{width:15px;height:15px;margin-top:1px;border-radius:3px;display:grid;place-items:center}
+.consent-list .privacy-check input:disabled+.checkmark{background:#f5f4ef;border-color:#c9c6bd}
+.consent-list .privacy-check input:checked+.checkmark:after{content:"";display:block;width:5px;height:8px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg)}
 .privacy-dialog-actions{display:flex;justify-content:flex-end;margin-top:20px}
 .privacy-dialog-actions .submit-button{min-height:43px}
-@media(max-width:480px){.consent-list .privacy-check{align-items:flex-start;padding:12px}.privacy-dialog-actions .submit-button{width:100%;justify-content:center}}
+@media(max-width:480px){.consent-list .privacy-check{align-items:flex-start;padding:3px 0}.privacy-dialog-actions .submit-button{width:100%;justify-content:center}}
 .brand-logos,.admin-open{text-decoration:none}
 body.admin-route .hero,body.admin-route .registration-layout,body.admin-route .public-draw-results,body.admin-route .closing-band,body.admin-route .footer{display:none!important}
 body.admin-route main{min-height:calc(100vh - 128px)}

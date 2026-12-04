@@ -78,8 +78,8 @@ function validateRegistration(body) {
     participants.push({ fullName, email, phone, birthDate, gender: person.gender, education: person.education, meal: person.meal });
   }
   if (participants[0].email === participants[1].email) return "İki yarışmacı farklı e-posta adresleri kullanmalı.";
-  if (body.privacyAccepted !== true) return "Devam etmek için KVKK aydınlatma metnini okuduğunuzu onaylayın.";
-  if (body.foodDisclaimerAccepted !== true) return "Devam etmek için yemek ve alerji bilgilendirmesini okuduğunuzu onaylayın.";
+  if (!Array.isArray(body.privacyAccepted) || body.privacyAccepted.length !== 2 || !body.privacyAccepted.every((accepted) => accepted === true)) return "İki yarışmacı da KVKK aydınlatma metnini okuyup onaylamalıdır.";
+  if (!Array.isArray(body.foodDisclaimerAccepted) || body.foodDisclaimerAccepted.length !== 2 || !body.foodDisclaimerAccepted.every((accepted) => accepted === true)) return "İki yarışmacı da yemek ve alerji bilgilendirmesini okuyup onaylamalıdır.";
   return { teamName, normalizedName: normalizeTeamName(teamName), participants };
 }
 async function randomBelow(max, key, stream) {
