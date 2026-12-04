@@ -11,6 +11,10 @@ Options -Indexes
   # Keep the old short path working while the event has its own URL.
   RewriteRule ^form/?$ /konya-ic-ligi-munazara-turnuvasi/ [R=301,L]
 
+  # Serve the management panel at the admin subdomain root.
+  RewriteCond %{HTTP_HOST} ^admin\.selcukmunazaratoplulugu\.com\.tr(?::\d+)?$ [NC]
+  RewriteRule ^$ router.php [L,QSA]
+
   # Keep real files and directories available as-is.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d

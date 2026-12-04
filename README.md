@@ -11,7 +11,7 @@ Gerekenler: PHP 8.1 veya üzeri, PDO MySQL, cURL, mbstring ve Apache/LiteSpeed `
 3. `app-config.example.php` dosyasını `app-config.php` adıyla kopyalayın; veritabanı bağlantısını ve özel `ADMIN_EMAIL` alıcı adresini düzenleyin. Yönetici giriş kodları bu adrese gider. `SUPPORT_EMAIL` ise ana sayfa destek formunun alıcı posta kutusudur. İki adres de arayüzde/API yanıtlarında gösterilmez.
 
 4. `app-config.php` dosyasını mümkünse web kök dizininin bir üstünde tutun. Web kökü içine koymanız gerekirse `.htaccess` doğrudan erişimi engeller.
-5. `public/` klasörünün **içeriğini** hosting'in web köküne (`public_html`, `httpdocs` veya panelde gösterilen dizin) yükleyin. `.htaccess` dahil tüm dosyaları aktarın.
+5. `public/` klasörünün **içeriğini** hosting'in web köküne (`public_html`, `httpdocs` veya panelde gösterilen dizin) yükleyin. `.htaccess` dahil tüm dosyaları aktarın. `admin.selcukmunazaratoplulugu.com.tr` panelini kullanacaksanız subdomain'i aynı web köküne yönlendirin.
 6. Alan adı için Turkticaret nameserver'larını (`ns1.turkticaret.net`, `ns2.turkticaret.net`, `ns3.turkticaret.net`) seçin. DNS yayıldığında A kaydının `31.186.11.43`, `www` kaydının kök alan adına CNAME olduğunu doğrulayın. Panelden ücretsiz SSL'i etkinleştirip siteyi HTTPS üzerinden açın.
 
 Yerelde çalıştırmak için PHP ve MySQL ayarlarını yaptıktan sonra:

@@ -6,7 +6,7 @@ return [
     'DB_PASSWORD' => 'replace_with_database_password',
     'DB_CHARSET' => 'utf8mb4',
 
-    // Private destination for support messages and one-time admin login codes.
+    // Private destination for one-time administrator login codes.
     'ADMIN_EMAIL' => 'admin@example.com',
     // Separate receiving mailbox for the public support form.
     'SUPPORT_EMAIL' => 'support@example.com',

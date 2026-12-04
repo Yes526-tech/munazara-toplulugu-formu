@@ -6,6 +6,11 @@ if (str_starts_with($path, '/api/')) {
     require __DIR__ . '/api/index.php';
     return true;
 }
+$host = strtolower(preg_replace('/:\\d+$/', '', (string)($_SERVER['HTTP_HOST'] ?? '')));
+if ($host === 'admin.selcukmunazaratoplulugu.com.tr' && $path === '/') {
+    readfile(__DIR__ . '/konya-ic-ligi-munazara-turnuvasi/index.html');
+    return true;
+}
 if (preg_match('#^/yonetici/?$#', $path)) {
     readfile(__DIR__ . '/konya-ic-ligi-munazara-turnuvasi/index.html');
     return true;

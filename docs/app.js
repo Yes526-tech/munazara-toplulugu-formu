@@ -8,7 +8,8 @@ const classNames = { hazirlik: "Hazırlık", 1: "1. sınıf", 2: "2. sınıf", 3
 let registrationStats = null;
 let adminEntries = [];
 let currentDraw = null;
-const adminRoute = /^\/yonetici\/?$/.test(location.pathname);
+const adminSubdomain = location.hostname.toLowerCase() === "admin.selcukmunazaratoplulugu.com.tr";
+const adminRoute = adminSubdomain || /^\/yonetici\/?$/.test(location.pathname);
 
 const $ = (selector) => document.querySelector(selector);
 const form = $("#registration-form");
@@ -352,7 +353,7 @@ $("#food-disclaimer-read-confirm").addEventListener("click", () => {
 if (adminRoute) {
   document.body.classList.add("admin-route");
   const routeLink = $("#admin-open");
-  routeLink.href = "/";
+  routeLink.href = adminSubdomain ? "https://selcukmunazaratoplulugu.com.tr/" : "/";
   routeLink.innerHTML = '<span aria-hidden="true">←</span> Başvuru sayfası';
   loadAdminEntries();
 } else refreshPublicData();
