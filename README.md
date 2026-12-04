@@ -8,11 +8,7 @@ Gerekenler: PHP 8.1 veya üzeri, PDO MySQL, cURL, mbstring ve Apache/LiteSpeed `
 
 1. Hosting panelinden bir MySQL veritabanı ve veritabanı kullanıcısı oluşturup kullanıcıyı veritabanına yetkilendirin.
 2. İlk kurulumda `database/schema.mysql.sql` dosyasını aktarın. Mevcut kurulumdaki kayıtları koruyarak yeni okul/bölüm/sınıf ve beslenme alanlarını eklemek için `database/migrations/0004_registration_profile_fields.sql` dosyasını mevcut veritabanında bir kez çalıştırın.
-3. `app-config.example.php` dosyasını `app-config.php` adıyla kopyalayın; veritabanı bağlantısını ve admin e-postasını düzenleyin. Parola özeti üretmek için:
-
-   ```sh
-   php -r 'echo password_hash("uzun-ve-guclu-bir-parola", PASSWORD_DEFAULT), PHP_EOL;'
-   ```
+3. `app-config.example.php` dosyasını `app-config.php` adıyla kopyalayın; veritabanı bağlantısını ve `ADMIN_EMAIL` alıcı adresini düzenleyin. Bu adres destek formu mesajlarını alır ve yönetici giriş kodları bu adrese gönderilir. Kod hiçbir API yanıtında veya arayüzde gösterilmez.
 
 4. `app-config.php` dosyasını mümkünse web kök dizininin bir üstünde tutun. Web kökü içine koymanız gerekirse `.htaccess` doğrudan erişimi engeller.
 5. `public/` klasörünün **içeriğini** hosting'in web köküne (`public_html`, `httpdocs` veya panelde gösterilen dizin) yükleyin. `.htaccess` dahil tüm dosyaları aktarın.
@@ -34,7 +30,7 @@ E-posta gönderimi Resend üzerinden yapılır. Bu ayarlar isteğe bağlıdır; 
 2. Resend'in verdiği TXT/CNAME kayıtlarını Turkticaret DNS panelinde ekleyin. Resend kayıtları doğrulanınca `app-config.php` içine `RESEND_API_KEY`, `RESEND_SEGMENT_ID` ve `EMAIL_FROM` değerlerini girin.
 3. İsterseniz `EMAIL_REPLY_TO` alanına yanıtların ulaşacağı mevcut posta kutusunu yazın.
 
-Kayıt onayı iki yarışmacıya ayrı ayrı gider. Yönetici panelinden yalnızca e-posta duyurularına izin veren kişilere anlık veya planlı bilgilendirme gönderilebilir. Resend'in ücretsiz hesap sınırları zaman içinde değişebileceğinden güncel kotayı Resend panelinden izleyin.
+Kayıt onayı iki yarışmacıya ayrı ayrı gider. Ana sayfa iletişim formu mesajlarını `ADMIN_EMAIL` adresine iletir. Yönetici girişinde bu adrese 10 dakika geçerli tek kullanımlık kod gönderilir. Yönetici panelinden yalnızca e-posta duyurularına izin veren kişilere anlık veya planlı bilgilendirme gönderilebilir. Resend'in ücretsiz hesap sınırları zaman içinde değişebileceğinden güncel kotayı Resend panelinden izleyin.
 
 ## Güvenlik ve veri
 

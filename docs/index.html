@@ -7,7 +7,7 @@
   <meta name="description" content="Konya İç Ligi Münazara Turnuvası başvuruları başladı. Takımınla yerini al." />
   <title>Konya İç Ligi Münazara Turnuvası | Selçuk Üniversitesi Münazara Topluluğu</title>
   <link rel="icon" href="favicon.svg?v=4" type="image/svg+xml" />
-  <link rel="stylesheet" href="coming-soon.css?v=3" />
+  <link rel="stylesheet" href="coming-soon.css?v=4" />
 </head>
 <body>
   <main class="launch-page">
@@ -26,8 +26,22 @@
         <span class="instagram-copy"><small>BİZİ INSTAGRAM'DAN TAKİP EDİN</small><strong>@selcukmunazara</strong><span>Bize buradan ulaşabilirsiniz.</span></span>
         <span class="instagram-arrow" aria-hidden="true">↗</span>
       </a>
+      <section class="launch-contact" aria-labelledby="contact-title">
+        <p class="launch-contact-kicker">YARDIMA MI İHTİYACINIZ VAR?</p>
+        <h2 id="contact-title">Formla ilgili sorularınızı bize iletin.</h2>
+        <form id="contact-form" class="contact-form">
+          <label class="contact-trap" aria-hidden="true">Web sitesi<input name="website" tabindex="-1" autocomplete="off" /></label>
+          <label><span>Adınız soyadınız</span><input name="name" required minlength="2" maxlength="100" autocomplete="name" placeholder="Adınızı yazın" /></label>
+          <label><span>E-posta adresiniz</span><input name="email" type="email" required maxlength="254" autocomplete="email" placeholder="Size yanıt verebileceğimiz adres" /></label>
+          <label class="contact-message"><span>Mesajınız</span><textarea name="message" required minlength="10" maxlength="3000" rows="4" placeholder="Formla ilgili yaşadığınız sorunu anlatın"></textarea></label>
+          <p class="contact-privacy-note">Adınız ve e-posta adresiniz, mesajınıza yanıt verebilmek için kullanılır.</p>
+          <button type="submit" class="launch-contact-submit" id="contact-submit"><span>Mesajı gönder</span><span aria-hidden="true">↗</span></button>
+          <p class="contact-status" id="contact-status" role="status" aria-live="polite"></p>
+        </form>
+      </section>
     </section>
     <footer class="launch-footer">FİKİRLERİNİ SAVUN, SESİNİ DUYUR</footer>
   </main>
+  <script src="contact.js?v=1" defer></script>
 </body>
 </html>

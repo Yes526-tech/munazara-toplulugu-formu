@@ -142,16 +142,38 @@ form.addEventListener("submit", async (event) => {
 });
 
 const adminDialog = $("#admin-dialog");
+$("#request-admin-code").addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  const status = $("#admin-code-status");
+  const alert = $("#login-alert");
+  alert.hidden = true;
+  button.disabled = true;
+  button.querySelector("span").textContent = "Kod gönderiliyor…";
+  try {
+    const result = await api("/api/admin/request-code", { method: "POST", body: "{}" });
+    $("#admin-code-field").hidden = false;
+    $("#admin-code-field input").required = true;
+    $("#verify-admin-code").hidden = false;
+    status.textContent = result.message;
+    $("#admin-code-field input").focus();
+  } catch (error) {
+    alert.textContent = error.message;
+    alert.hidden = false;
+  } finally {
+    button.disabled = false;
+    button.querySelector("span").textContent = "Giriş kodu gönder";
+  }
+});
 $("#admin-login-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const { email, password } = event.currentTarget.elements;
+  const { code } = event.currentTarget.elements;
   const button = event.currentTarget.querySelector("button[type='submit']");
   button.disabled = true;
   try {
-    await api("/api/admin/login", { method: "POST", body: JSON.stringify({ email: email.value, password: password.value }) });
+    await api("/api/admin/login", { method: "POST", body: JSON.stringify({ code: code.value }) });
     adminDialog.close();
-    email.value = "";
-    password.value = "";
+    code.value = "";
+    $("#admin-code-status").textContent = "";
     await loadAdminEntries();
   } catch (error) { showAlert(error.message, $("#login-alert")); }
   finally { button.disabled = false; }

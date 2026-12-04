@@ -70,30 +70,87 @@ function startAdminSession(): void
     session_start();
 }
 
-function adminLoginRateLimited(bool $recordFailure = false, bool $clear = false): bool
+function isRateLimited(string $bucket, int $limit, int $windowSeconds): bool
 {
     $ip = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
-    $path = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'munazara-login-' . hash('sha256', __DIR__ . '|' . $ip) . '.json';
+    $path = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'munazara-' . hash('sha256', __DIR__ . '|' . $bucket . '|' . $ip) . '.json';
     $handle = @fopen($path, 'c+');
     if (!$handle) return false;
     try {
         if (!flock($handle, LOCK_EX)) return false;
         rewind($handle);
         $state = json_decode(stream_get_contents($handle) ?: '', true);
-        if (!is_array($state) || (int)($state['window'] ?? 0) < time() - 900) $state = ['window' => time(), 'failures' => 0, 'lockedUntil' => 0];
-        if ($clear) $state = ['window' => time(), 'failures' => 0, 'lockedUntil' => 0];
-        elseif ($recordFailure && (int)$state['lockedUntil'] <= time()) {
-            $state['failures'] = (int)$state['failures'] + 1;
-            if ($state['failures'] >= 8) $state['lockedUntil'] = time() + 900;
-        }
+        if (!is_array($state) || (int)($state['window'] ?? 0) < time() - $windowSeconds) $state = ['window' => time(), 'count' => 0];
+        $blocked = (int)$state['count'] >= $limit;
+        if (!$blocked) $state['count'] = (int)$state['count'] + 1;
         rewind($handle);
         ftruncate($handle, 0);
         fwrite($handle, json_encode($state));
         fflush($handle);
         flock($handle, LOCK_UN);
-        return (int)$state['lockedUntil'] > time();
+        return $blocked;
     } finally {
         fclose($handle);
+    }
+}
+
+function handleContact(): never
+{
+    global $config;
+    if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
+    if (isRateLimited('contact', 4, 3600)) respond(['error' => 'Çok sık iletişim mesajı gönderildi. Bir saat sonra yeniden deneyin.'], 429);
+    if (!emailSenderReady() || !filter_var((string)($config['ADMIN_EMAIL'] ?? ''), FILTER_VALIDATE_EMAIL)) respond(['error' => 'İletişim kanalı şu anda kullanılamıyor.'], 503);
+    $body = requestBody();
+    if (trim((string)($body['website'] ?? '')) !== '') respond(['ok' => true]);
+    $name = preg_replace('/\s+/u', ' ', trim((string)($body['name'] ?? ''))) ?? '';
+    $email = strtolower(trim((string)($body['email'] ?? '')));
+    $message = trim((string)($body['message'] ?? ''));
+    if (mbLen($name) < 2 || mbLen($name) > 100) respond(['error' => 'Adınızı 2–100 karakter arasında girin.'], 400);
+    if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) respond(['error' => 'Geçerli bir e-posta adresi girin.'], 400);
+    if (mbLen($message) < 10 || mbLen($message) > 3000) respond(['error' => 'Mesajınız 10–3000 karakter arasında olmalı.'], 400);
+    try {
+        $payload = [
+            'from' => $config['EMAIL_FROM'],
+            'to' => [$config['ADMIN_EMAIL']],
+            'reply_to' => $email,
+            'subject' => 'Turnuva başvuru sitesi iletişim mesajı',
+            'html' => '<div style="font-family:Arial,sans-serif;line-height:1.7"><p><strong>Gönderen:</strong> ' . html($name) . '</p><p><strong>Yanıt adresi:</strong> ' . html($email) . '</p><p>' . nl2br(html($message), false) . '</p></div>',
+            'text' => "Gönderen: {$name}\nYanıt adresi: {$email}\n\n{$message}",
+        ];
+        $result = resendRequest('/emails', $payload);
+        if (empty($result['id'])) throw new RuntimeException('Resend did not return a message ID.');
+        respond(['ok' => true]);
+    } catch (Throwable $error) {
+        error_log('Contact email failed: ' . $error->getMessage());
+        respond(['error' => 'Mesaj şu anda gönderilemedi. Biraz sonra tekrar deneyin.'], 502);
+    }
+}
+
+function sendAdminLoginCode(): never
+{
+    global $config;
+    if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
+    if (isRateLimited('admin-code', 8, 900)) respond(['error' => 'Çok sık kod istendi. 15 dakika sonra yeniden deneyin.'], 429);
+    if (!emailSenderReady() || !filter_var((string)($config['ADMIN_EMAIL'] ?? ''), FILTER_VALIDATE_EMAIL)) respond(['error' => 'Yönetici e-posta gönderimi yapılandırılmamış.'], 503);
+    $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    try {
+        $result = resendRequest('/emails', [
+            'from' => $config['EMAIL_FROM'],
+            'to' => [$config['ADMIN_EMAIL']],
+            'subject' => 'Yönetici giriş kodu',
+            'text' => "Giriş kodu: {$code}\nBu kod 10 dakika içinde geçerliliğini yitirir.",
+            'html' => '<p>Giriş kodu: <strong style="font-size:28px;letter-spacing:8px">' . $code . '</strong></p><p>Bu kod 10 dakika içinde geçerliliğini yitirir.</p>',
+        ]);
+        if (empty($result['id'])) throw new RuntimeException('Resend did not return a message ID.');
+        startAdminSession();
+        session_regenerate_id(true);
+        $_SESSION['admin_code_hash'] = hash('sha256', $code);
+        $_SESSION['admin_code_expires'] = time() + 600;
+        $_SESSION['admin_code_attempts'] = 0;
+        respond(['ok' => true, 'message' => 'Giriş kodu yönetici posta kutusuna gönderildi.']);
+    } catch (Throwable $error) {
+        error_log('Admin login code failed: ' . $error->getMessage());
+        respond(['error' => 'Giriş kodu gönderilemedi. E-posta hizmeti ayarlarını kontrol edin.'], 502);
     }
 }
 
@@ -487,20 +544,25 @@ try {
         respond(['draw' => publicDraw($row)]);
     }
     if ($path === '/api/register' && $method === 'POST') handleRegister();
+    if ($path === '/api/contact' && $method === 'POST') handleContact();
+    if ($path === '/api/admin/request-code' && $method === 'POST') sendAdminLoginCode();
     if ($path === '/api/admin/login' && $method === 'POST') {
         if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
-        if (adminLoginRateLimited()) respond(['error' => 'Çok fazla başarısız giriş denemesi. 15 dakika sonra yeniden deneyin.'], 429);
-        $email = strtolower(trim((string)(requestBody()['email'] ?? '')));
-        $body = json_decode(file_get_contents('php://input') ?: '', true);
-        if (!is_array($body)) $body = [];
-        $password = (string)($body['password'] ?? '');
-        if (!hash_equals(strtolower(trim((string)($config['ADMIN_EMAIL'] ?? ''))), $email) || !password_verify($password, (string)($config['ADMIN_PASSWORD_HASH'] ?? ''))) {
-            adminLoginRateLimited(true);
-            respond(['error' => 'E-posta veya şifre hatalı.'], 401);
-        }
-        adminLoginRateLimited(false, true);
         startAdminSession();
+        $code = trim((string)(requestBody()['code'] ?? ''));
+        $expires = (int)($_SESSION['admin_code_expires'] ?? 0);
+        $expected = (string)($_SESSION['admin_code_hash'] ?? '');
+        if ($expected === '' || $expires < time()) {
+            unset($_SESSION['admin_code_hash'], $_SESSION['admin_code_expires'], $_SESSION['admin_code_attempts']);
+            respond(['error' => 'Kodun süresi doldu. Yeni bir giriş kodu isteyin.'], 401);
+        }
+        $_SESSION['admin_code_attempts'] = (int)($_SESSION['admin_code_attempts'] ?? 0) + 1;
+        if ($_SESSION['admin_code_attempts'] > 5 || !preg_match('/^\d{6}$/', $code) || !hash_equals($expected, hash('sha256', $code))) {
+            if ($_SESSION['admin_code_attempts'] >= 5) unset($_SESSION['admin_code_hash'], $_SESSION['admin_code_expires'], $_SESSION['admin_code_attempts']);
+            respond(['error' => 'Giriş kodu geçersiz.'], 401);
+        }
         session_regenerate_id(true);
+        unset($_SESSION['admin_code_hash'], $_SESSION['admin_code_expires'], $_SESSION['admin_code_attempts']);
         $_SESSION['admin'] = true;
         $_SESSION['expires_at'] = time() + 8 * 60 * 60;
         respond(['ok' => true]);
