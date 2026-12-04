@@ -62,8 +62,7 @@ setParticipantStep(1);
 
 function renderStats() {
   if (!registrationStats) return;
-  const people = registrationStats.people;
-  $("#people-count").textContent = people;
+  $("#group-count").textContent = registrationStats.completeTeams;
   updateSubmitState();
 }
 function renderDrawResults(draw, target) {
@@ -82,7 +81,7 @@ async function refreshPublicData() {
     renderStats();
     renderDrawResults(currentDraw, $("#public-draw-results"));
   } catch {
-    $("#people-count").textContent = "—";
+    $("#group-count").textContent = "—";
     submitButton.disabled = true;
   }
 }
