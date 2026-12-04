@@ -79,6 +79,7 @@ function validateRegistration(body) {
   }
   if (participants[0].email === participants[1].email) return "İki yarışmacı farklı e-posta adresleri kullanmalı.";
   if (body.privacyAccepted !== true) return "Devam etmek için KVKK aydınlatma metnini okuduğunuzu onaylayın.";
+  if (body.foodDisclaimerAccepted !== true) return "Devam etmek için yemek ve alerji bilgilendirmesini okuduğunuzu onaylayın.";
   return { teamName, normalizedName: normalizeTeamName(teamName), participants };
 }
 async function randomBelow(max, key, stream) {

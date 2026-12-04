@@ -16,6 +16,8 @@ const $ = (selector) => document.querySelector(selector);
 const form = $("#registration-form");
 const formAlert = $("#form-alert");
 const submitButton = $("#submit-button");
+const privacyCheckbox = $("#privacy-accepted");
+const foodDisclaimerCheckbox = $("#food-disclaimer-accepted");
 const participantTabs = [...document.querySelectorAll("[data-participant-step]")];
 const participantSteps = [$("#participant-step-1"), $("#participant-step-2")];
 let activeParticipantStep = 1;
@@ -32,7 +34,7 @@ function showAlert(message, target = formAlert) { target.textContent = message; 
 
 function updateSubmitState() {
   if (!submitButton) return;
-  submitButton.disabled = Boolean(currentDraw) || !form.checkValidity() || !form.elements.privacyAccepted.checked;
+  submitButton.disabled = Boolean(currentDraw) || !form.checkValidity() || !privacyCheckbox.checked || !foodDisclaimerCheckbox.checked;
   submitButton.querySelector("span").textContent = currentDraw ? "Başvurular kapandı" : "Takım başvurusunu gönder";
 }
 
@@ -101,7 +103,12 @@ form.addEventListener("submit", async (event) => {
     education: values[`p${number}Education`],
     meal: values[`p${number}Meal`],
   }));
-  const registration = { teamName: values.teamName, participants, privacyAccepted: form.elements.privacyAccepted.checked };
+  const registration = {
+    teamName: values.teamName,
+    participants,
+    privacyAccepted: privacyCheckbox.checked,
+    foodDisclaimerAccepted: foodDisclaimerCheckbox.checked,
+  };
   submitButton.disabled = true;
   submitButton.querySelector("span").textContent = "Gönderiliyor…";
   try {
@@ -222,6 +229,20 @@ $("#admin-logout").addEventListener("click", async () => {
 const privacyDialog = $("#privacy-dialog");
 $("#privacy-open").addEventListener("click", (event) => { event.preventDefault(); privacyDialog.showModal(); });
 $("#footer-privacy").addEventListener("click", (event) => { event.preventDefault(); privacyDialog.showModal(); });
+const foodDisclaimerDialog = $("#food-disclaimer-dialog");
+$("#food-disclaimer-open").addEventListener("click", (event) => { event.preventDefault(); foodDisclaimerDialog.showModal(); });
+$("#privacy-read-confirm").addEventListener("click", () => {
+  privacyCheckbox.disabled = false;
+  privacyDialog.close();
+  updateSubmitState();
+  if (!participantSteps[1].hidden) privacyCheckbox.focus();
+});
+$("#food-disclaimer-read-confirm").addEventListener("click", () => {
+  foodDisclaimerCheckbox.disabled = false;
+  foodDisclaimerDialog.close();
+  updateSubmitState();
+  if (!participantSteps[1].hidden) foodDisclaimerCheckbox.focus();
+});
 if (adminRoute) {
   document.body.classList.add("admin-route");
   const routeLink = $("#admin-open");
