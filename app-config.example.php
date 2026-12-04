@@ -8,6 +8,8 @@ return [
 
     // Private destination for support messages and one-time admin login codes.
     'ADMIN_EMAIL' => 'admin@example.com',
+    // Separate receiving mailbox for the public support form.
+    'SUPPORT_EMAIL' => 'support@example.com',
 
     // Optional until Resend and a verified sending domain are configured.
     'RESEND_API_KEY' => '',

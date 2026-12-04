@@ -99,7 +99,7 @@ function handleContact(): never
     global $config;
     if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
     if (isRateLimited('contact', 4, 3600)) respond(['error' => 'Çok sık iletişim mesajı gönderildi. Bir saat sonra yeniden deneyin.'], 429);
-    if (!emailSenderReady() || !filter_var((string)($config['ADMIN_EMAIL'] ?? ''), FILTER_VALIDATE_EMAIL)) respond(['error' => 'İletişim kanalı şu anda kullanılamıyor.'], 503);
+    if (!emailSenderReady() || !filter_var((string)($config['SUPPORT_EMAIL'] ?? ''), FILTER_VALIDATE_EMAIL)) respond(['error' => 'İletişim e-posta adresi yapılandırılmamış.'], 503);
     $body = requestBody();
     if (trim((string)($body['website'] ?? '')) !== '') respond(['ok' => true]);
     $name = preg_replace('/\s+/u', ' ', trim((string)($body['name'] ?? ''))) ?? '';
@@ -111,7 +111,7 @@ function handleContact(): never
     try {
         $payload = [
             'from' => $config['EMAIL_FROM'],
-            'to' => [$config['ADMIN_EMAIL']],
+            'to' => [$config['SUPPORT_EMAIL']],
             'reply_to' => $email,
             'subject' => 'Turnuva başvuru sitesi iletişim mesajı',
             'html' => '<div style="font-family:Arial,sans-serif;line-height:1.7"><p><strong>Gönderen:</strong> ' . html($name) . '</p><p><strong>Yanıt adresi:</strong> ' . html($email) . '</p><p>' . nl2br(html($message), false) . '</p></div>',
