@@ -81,7 +81,7 @@ async function refreshPublicData() {
     renderStats();
     renderDrawResults(currentDraw, $("#public-draw-results"));
   } catch {
-    $("#group-count").textContent = "—";
+    $("#group-count").textContent = "0";
     submitButton.disabled = true;
   }
 }
