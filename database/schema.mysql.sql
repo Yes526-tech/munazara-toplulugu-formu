@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS registrations (
   school VARCHAR(160) NOT NULL DEFAULT '',
   department VARCHAR(160) NOT NULL DEFAULT '',
   class_level VARCHAR(32) NOT NULL DEFAULT '',
-  has_food_needs TINYINT(1) NOT NULL DEFAULT 0,
+  meal_preference VARCHAR(24) NOT NULL DEFAULT 'standart',
   food_needs_details TEXT NULL,
   email VARCHAR(254) NOT NULL,
   phone VARCHAR(25) NOT NULL,
@@ -37,7 +37,6 @@ CREATE TABLE IF NOT EXISTS registrations (
   KEY registrations_team_idx (team_id, participant_number),
   CONSTRAINT registrations_team_fk FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE,
   CONSTRAINT registrations_participant_number CHECK (participant_number IN (1, 2)),
-  CONSTRAINT registrations_food_needs CHECK (has_food_needs IN (0, 1)),
   CONSTRAINT registrations_email_updates CHECK (email_updates_accepted IN (0, 1))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

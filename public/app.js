@@ -4,7 +4,7 @@ const slots = [
   ["muhalefet-giris", "Muhalefet Girişi"],
   ["muhalefet-cikis", "Muhalefet Çıkışı"],
 ];
-const classNames = { hazirlik: "Hazırlık", 1: "1. sınıf", 2: "2. sınıf", 3: "3. sınıf", 4: "4. sınıf", 5: "5. sınıf", 6: "6. sınıf", lisansustu: "Lisansüstü", diger: "Diğer" };
+const classNames = { hazirlik: "Hazırlık", 1: "1. sınıf", 2: "2. sınıf", 3: "3. sınıf", 4: "4. sınıf", lisansustu: "Lisansüstü", diger: "Diğer" };
 let registrationStats = null;
 let adminEntries = [];
 let currentDraw = null;
@@ -57,20 +57,6 @@ function moveToParticipantStep(step) {
 
 participantTabs.forEach((tab) => tab.addEventListener("click", () => moveToParticipantStep(Number(tab.dataset.participantStep))));
 setParticipantStep(1);
-
-document.querySelectorAll("[data-food-needs-select]").forEach((select) => {
-  const details = form.querySelector(`[data-food-needs-details-field="${select.dataset.foodNeedsSelect}"]`);
-  const textarea = details.querySelector("textarea");
-  const sync = () => {
-    const hasNeeds = select.value === "yes";
-    details.hidden = !hasNeeds;
-    textarea.disabled = !hasNeeds;
-    textarea.required = hasNeeds;
-    if (!hasNeeds) textarea.value = "";
-  };
-  select.addEventListener("change", sync);
-  sync();
-});
 
 function renderStats() {
   if (!registrationStats) return;
@@ -125,7 +111,7 @@ form.addEventListener("submit", async (event) => {
     school: values[`p${number}School`],
     department: values[`p${number}Department`],
     classLevel: values[`p${number}ClassLevel`],
-    hasFoodNeeds: values[`p${number}HasFoodNeeds`] === "yes",
+    mealPreference: values[`p${number}MealPreference`],
     foodNeedsDetails: values[`p${number}FoodNeedsDetails`] || "",
   }));
   const registration = {
@@ -238,7 +224,7 @@ function renderAdminEntries() {
     <td><strong>${escapeHTML(entry.fullName)}</strong><div class="table-sub">Yarışmacı ${entry.participantNumber}</div></td>
     <td><strong>${escapeHTML(entry.teamName)}</strong><div class="table-sub">Yarışmacı ${entry.participantNumber}</div></td>
     <td>${escapeHTML(entry.email)}<div class="table-sub">${escapeHTML(entry.phone)}</div></td>
-    <td><strong>${escapeHTML(entry.school)}</strong><div class="table-sub">${escapeHTML(entry.department)} · ${escapeHTML(classNames[entry.classLevel] || entry.classLevel)}</div><div class="table-sub">${entry.hasFoodNeeds ? `Beslenme notu: ${escapeHTML(entry.foodNeedsDetails)}` : "Beslenme hassasiyeti bildirilmedi"}</div></td>
+    <td><strong>${escapeHTML(entry.school)}</strong><div class="table-sub">${escapeHTML(entry.department)} · ${escapeHTML(classNames[entry.classLevel] || entry.classLevel)}</div><div class="table-sub">${escapeHTML({ standart: "Standart", vejetaryen: "Vejetaryen", vegan: "Veganım" }[entry.mealPreference] || entry.mealPreference || "")}${entry.foodNeedsDetails ? ` · Not: ${escapeHTML(entry.foodNeedsDetails)}` : ""}</div></td>
     <td>${entry.participantNumber === 1 ? `<button class="delete-entry" type="button" data-delete-team="${Number(entry.teamId)}" aria-label="${escapeHTML(entry.teamName)} takımının iki kaydını sil" ${currentDraw ? "disabled" : ""}>Takımı sil</button>` : ""}</td>
   </tr>`).join("");
   body.querySelectorAll("[data-delete-team]").forEach((button) => button.addEventListener("click", async () => {
@@ -276,8 +262,9 @@ function renderDrawConsole() {
 }
 
 $("#export-csv").addEventListener("click", () => {
-  const columns = ["Takım", "Kişi Sırası", "Ad Soyad", "E-posta", "Telefon", "Okul / Üniversite", "Bölüm", "Sınıf", "Beslenme hassasiyeti", "Kayıt Zamanı"];
-  const rows = adminEntries.map((entry) => [entry.teamName, entry.participantNumber, entry.fullName, entry.email, entry.phone, entry.school, entry.department, classNames[entry.classLevel] || entry.classLevel, entry.hasFoodNeeds ? entry.foodNeedsDetails : "Yok", entry.createdAt]);
+  const columns = ["Takım", "Kişi Sırası", "Ad Soyad", "E-posta", "Telefon", "Okul / Üniversite", "Bölüm", "Sınıf", "Yemek tercihi", "Yemek hassasiyeti / özel beslenme notu", "Kayıt Zamanı"];
+  const mealNames = { standart: "Standart", vejetaryen: "Vejetaryen", vegan: "Veganım" };
+  const rows = adminEntries.map((entry) => [entry.teamName, entry.participantNumber, entry.fullName, entry.email, entry.phone, entry.school, entry.department, classNames[entry.classLevel] || entry.classLevel, mealNames[entry.mealPreference] || entry.mealPreference, entry.foodNeedsDetails, entry.createdAt]);
   const safe = (value) => { let text = String(value ?? "").replace(/[\r\n]+/g, " "); if (/^[=+@-]/.test(text)) text = `'${text}`; return `"${text.replaceAll('"', '""')}"`; };
   const csv = [columns, ...rows].map((row) => row.map(safe).join(",")).join("\r\n");
   const link = document.createElement("a");
