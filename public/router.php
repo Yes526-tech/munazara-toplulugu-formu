@@ -7,7 +7,7 @@ if (str_starts_with($path, '/api/')) {
     return true;
 }
 if (preg_match('#^/yonetici/?$#', $path)) {
-    readfile(__DIR__ . '/form/index.html');
+    readfile(__DIR__ . '/konya-ic-ligi-munazara-turnuvasi/index.html');
     return true;
 }
 $file = __DIR__ . $path;
