@@ -1,9 +1,7 @@
 node_modules/
-.wrangler/
-.dev.vars
-.dev.vars.*
 .env
 .env.*
 !.env.example
 dist/
+app-config.php
 .DS_Store

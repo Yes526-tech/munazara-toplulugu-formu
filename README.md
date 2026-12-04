@@ -1,50 +1,52 @@
 # Selçuk Üniversitesi Münazara Topluluğu kayıt formu
 
-Her takım başvurusu tek formda tamamlanır: takım adı bir kez girilir, iki yarışmacının kişisel bilgileri aynı anda gönderilir. Katılımcı sayısı için sabit bir üst sınır yoktur.
+Uygulama Turkticaret Linux Web Hosting üzerinde PHP ve MySQL ile çalışır. Ön yüz dosyaları `public/` içindedir; `public/api/index.php` başvuru, admin ve kura API'sini sunar. E-posta gönderimi isteğe bağlı olarak Resend üzerinden yapılır.
 
-Yönetici panelindeki kura en az dört tamamlanmış takım olduğunda ve kayıtlı takım sayısı dördün katına ulaştığında açılır. Kriptografik tohumla çalışan Fisher–Yates karıştırması her takımı bir kez, her müsabakada dört takım olacak şekilde dağıtır. Böylece müsabaka sayısı katılımcı takım sayısına göre belirlenir. Sonuçlar ve doğrulama tohumu gösterilir. Kura bir kez çekilir; çekimden sonra kayıtlar değiştirilemez.
+## Turkticaret hosting kurulumu
 
-## Yerel geliştirme
+Gerekenler: PHP 8.1 veya üzeri, PDO MySQL, cURL, mbstring ve Apache/LiteSpeed `mod_rewrite`.
 
-Gereksinim: Node.js ve npm.
-
-```sh
-npm install
-```
-
-Proje kökünde `.dev.vars` dosyası oluşturup aşağıdaki değişkenleri ekleyin. `ADMIN_EMAIL` yönetici girişinde kullanılır. Bu dosyayı Git'e göndermeyin.
-
-```text
-ADMIN_EMAIL=yonetici@ornek.com
-ADMIN_PASSWORD=en-az-16-karakterlik-yonetici-parolasi
-SESSION_SECRET=en-az-32-karakterlik-rastgele-oturum-anahtari
-```
-
-`npm run dev` yerel D1 migration’larını uygular ve Wrangler’ı başlatır. Başvuru formu `http://localhost:8787`, yönetici paneli `http://localhost:8787/yonetici` adresinde açılır. Migration’ı ayrı çalıştırmanız gerekirse:
-
-```sh
-npm run db:migrate:local
-```
-
-## Cloudflare Workers yayını
-
-1. `npx wrangler login` çalıştırın.
-2. `npm run db:create` ile D1 veritabanı oluşturun. Çıktıdaki `database_id` değerini `wrangler.jsonc` dosyasındaki `d1_databases[0].database_id` alanına yazın.
-3. `npm run db:migrate:remote` ile tabloları ve kuralları üretim veritabanına uygulayın.
-4. Yönetici e-postasını, parolasını ve oturum anahtarını Cloudflare Worker secret olarak ekleyin:
+1. Hosting panelinden bir MySQL veritabanı ve veritabanı kullanıcısı oluşturup kullanıcıyı veritabanına yetkilendirin.
+2. İlk kurulumda `database/schema.mysql.sql` dosyasını aktarın. Mevcut kurulumdaki kayıtları koruyarak yeni okul/bölüm/sınıf ve beslenme alanlarını eklemek için `database/migrations/0004_registration_profile_fields.sql` dosyasını mevcut veritabanında bir kez çalıştırın.
+3. `app-config.example.php` dosyasını `app-config.php` adıyla kopyalayın; veritabanı bağlantısını ve admin e-postasını düzenleyin. Parola özeti üretmek için:
 
    ```sh
-   npx wrangler secret put ADMIN_EMAIL
-   npx wrangler secret put ADMIN_PASSWORD
-   npx wrangler secret put SESSION_SECRET
+   php -r 'echo password_hash("uzun-ve-guclu-bir-parola", PASSWORD_DEFAULT), PHP_EOL;'
    ```
 
-5. `npm run deploy` ile yayınlayın. Domain’i Cloudflare Workers ayarlarından bağlayın.
-6. Yayın öncesi KVKK taslağını gerçek veri sorumlusu, hukuki sebep, saklama süresi, aktarım ve başvuru bilgileriyle tamamlayın.
+4. `app-config.php` dosyasını mümkünse web kök dizininin bir üstünde tutun. Web kökü içine koymanız gerekirse `.htaccess` doğrudan erişimi engeller.
+5. `public/` klasörünün **içeriğini** hosting'in web köküne (`public_html`, `httpdocs` veya panelde gösterilen dizin) yükleyin. `.htaccess` dahil tüm dosyaları aktarın.
+6. Alan adı için Turkticaret nameserver'larını (`ns1.turkticaret.net`, `ns2.turkticaret.net`, `ns3.turkticaret.net`) seçin. DNS yayıldığında A kaydının `31.186.11.43`, `www` kaydının kök alan adına CNAME olduğunu doğrulayın. Panelden ücretsiz SSL'i etkinleştirip siteyi HTTPS üzerinden açın.
+
+Yerelde çalıştırmak için PHP ve MySQL ayarlarını yaptıktan sonra:
+
+```sh
+php -S 127.0.0.1:8000 -t public public/router.php
+```
+
+Başvuru formu `http://127.0.0.1:8000`, yönetici paneli `http://127.0.0.1:8000/yonetici` adresindedir.
+
+## E-posta bildirimleri
+
+E-posta gönderimi Resend üzerinden yapılır. Bu ayarlar isteğe bağlıdır; ayarlanana kadar başvurular veritabanına kaydedilir ancak e-posta gönderilmez.
+
+1. Resend'de `duyuru.selcukmunazaratoplulugu.com.tr` alan adını gönderici olarak doğrulayın.
+2. Resend'in verdiği TXT/CNAME kayıtlarını Turkticaret DNS panelinde ekleyin. Resend kayıtları doğrulanınca `app-config.php` içine `RESEND_API_KEY`, `RESEND_SEGMENT_ID` ve `EMAIL_FROM` değerlerini girin.
+3. İsterseniz `EMAIL_REPLY_TO` alanına yanıtların ulaşacağı mevcut posta kutusunu yazın.
+
+Kayıt onayı iki yarışmacıya ayrı ayrı gider. Yönetici panelinden yalnızca e-posta duyurularına izin veren kişilere anlık veya planlı bilgilendirme gönderilebilir. Resend'in ücretsiz hesap sınırları zaman içinde değişebileceğinden güncel kotayı Resend panelinden izleyin.
+
+## Güvenlik ve veri
+
+- `app-config.php` gizli bilgiler içerir; Git'e eklemeyin ve web kökünün dışında saklayın.
+- Admin şifresi yapılandırmada düz metin olarak tutulmaz, `password_hash()` ile oluşturulan özet kullanılır.
+- Yarışmacı kayıtları MySQL'de saklanır; iki kişi tek işlemde kaydedilir. Kura çekilince yeni kayıt ve takım silme kapatılır.
+- Kura en az dört tamamlanmış takım olduğunda ve tamamlanmış takım sayısı dördün katı olduğunda açılır. Her takım bir kez, her müsabakaya dört takım gelecek şekilde kriptografik tohumla dağıtılır.
+- KVKK metni yayına alınmadan önce gerçek veri sorumlusu, hukuki sebep, aktarım, saklama süresi ve başvuru bilgileriyle tamamlanmalıdır.
 
 ## Dosyalar
 
-- `public/`: Form, responsive stil, iki logo ve kura sonuç ekranı.
-- `src/index.js`: Worker API, kayıt doğrulaması, yönetici oturumu ve tek seferlik kura.
-- `migrations/`: D1 tabloları, dinamik takım kayıtları ve kura kilitleri.
-- `wrangler.jsonc`: Worker, statik varlıklar ve D1 bağlantısı.
+- `public/`: Form, stiller, görseller, URL yönlendirmeleri ve PHP API.
+- `database/schema.mysql.sql`: MySQL tabloları ve kilit satırı.
+- `database/migrations/`: Kayıtlı verileri silmeden mevcut veritabanı yapısını genişleten SQL geçişleri.
+- `app-config.example.php`: Hosting ve e-posta ayarı örneği.

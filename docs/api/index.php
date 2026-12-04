@@ -91,27 +91,30 @@ function validateRegistration(array $body): array|string
     $normalized = normalizeTeamName($teamName);
     if (mbLen($teamName) < 2 || mbLen($teamName) > 60 || !preg_match("/^[\p{L}\p{N} ._'-]+$/u", $teamName)) return 'Takım adını 2–60 karakter arasında girin.';
     if (!isset($body['participants']) || !is_array($body['participants']) || count($body['participants']) !== 2) return 'Takımın iki yarışmacısının bilgilerini de doldurun.';
-    $allowed = [
-        'gender' => ['kadin', 'erkek', 'ikili-disinda', 'belirtmek-istemiyorum'],
-        'education' => ['lise', 'on-lisans', 'lisans', 'yuksek-lisans', 'doktora', 'diger'],
-        'meal' => ['standart', 'vejetaryen', 'vegan'],
-    ];
+    $allowedClassLevels = ['hazirlik', '1', '2', '3', '4', '5', '6', 'lisansustu', 'diger'];
     $participants = [];
     foreach ($body['participants'] as $person) {
         if (!is_array($person)) return 'Yarışmacı bilgilerini kontrol edin.';
         $fullName = preg_replace('/\s+/u', ' ', trim((string)($person['fullName'] ?? ''))) ?? '';
         $email = strtolower(trim((string)($person['email'] ?? '')));
         $phone = trim((string)($person['phone'] ?? ''));
-        $birthDate = (string)($person['birthDate'] ?? '');
+        $school = preg_replace('/\s+/u', ' ', trim((string)($person['school'] ?? ''))) ?? '';
+        $department = preg_replace('/\s+/u', ' ', trim((string)($person['department'] ?? ''))) ?? '';
+        $classLevel = (string)($person['classLevel'] ?? '');
+        $hasFoodNeeds = $person['hasFoodNeeds'] ?? null;
+        $foodNeedsDetails = preg_replace('/\s+/u', ' ', trim((string)($person['foodNeedsDetails'] ?? ''))) ?? '';
         if (mbLen($fullName) < 2 || mbLen($fullName) > 120) return 'İki yarışmacının ad soyad bilgisini de kontrol edin.';
         if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) return 'İki yarışmacının e-posta adresini de kontrol edin.';
         if (strlen($phone) < 7 || strlen($phone) > 25 || !preg_match('/^[+\d\s().-]+$/', $phone)) return 'Telefon numarası geçersiz.';
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $birthDate, new DateTimeZone('UTC'));
-        if (!$date || $date->format('Y-m-d') !== $birthDate || $date > new DateTimeImmutable('tomorrow', new DateTimeZone('UTC'))) return 'Doğum tarihi geçersiz.';
-        foreach ($allowed as $field => $values) if (!in_array((string)($person[$field] ?? ''), $values, true)) return 'İki yarışmacının seçim alanlarını da doldurun.';
+        if (mbLen($school) < 2 || mbLen($school) > 160) return 'İki yarışmacının okul/üniversite bilgisini de kontrol edin.';
+        if (mbLen($department) < 2 || mbLen($department) > 160) return 'İki yarışmacının bölüm bilgisini de kontrol edin.';
+        if (!in_array($classLevel, $allowedClassLevels, true)) return 'İki yarışmacının sınıf bilgisini de seçin.';
+        if (!is_bool($hasFoodNeeds)) return 'Beslenme tercihi veya yemek hassasiyeti için evet/hayır seçin.';
+        if (mbLen($foodNeedsDetails) > 1000 || ($hasFoodNeeds && mbLen($foodNeedsDetails) < 2)) return 'Varsa beslenme tercihi veya yemek hassasiyetinizi belirtin.';
         $participants[] = [
-            'fullName' => $fullName, 'email' => $email, 'phone' => $phone, 'birthDate' => $birthDate,
-            'gender' => $person['gender'], 'education' => $person['education'], 'meal' => $person['meal'],
+            'fullName' => $fullName, 'email' => $email, 'phone' => $phone,
+            'school' => $school, 'department' => $department, 'classLevel' => $classLevel,
+            'hasFoodNeeds' => $hasFoodNeeds, 'foodNeedsDetails' => $hasFoodNeeds ? $foodNeedsDetails : '',
         ];
     }
     if ($participants[0]['email'] === $participants[1]['email']) return 'İki yarışmacı farklı e-posta adresleri kullanmalı.';
@@ -303,9 +306,9 @@ function handleRegister(): never
         $insertTeam = $pdo->prepare('INSERT INTO teams (name, normalized_name) VALUES (?, ?)');
         $insertTeam->execute([$value['teamName'], $value['normalizedName']]);
         $teamId = (int)$pdo->lastInsertId();
-        $insertPerson = $pdo->prepare('INSERT INTO registrations (team_id, participant_number, full_name, gender, email, phone, birth_date, education, meal, email_updates_accepted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)');
+        $insertPerson = $pdo->prepare('INSERT INTO registrations (team_id, participant_number, full_name, school, department, class_level, has_food_needs, food_needs_details, email, phone, email_updates_accepted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)');
         foreach ($value['participants'] as $index => $person) {
-            $insertPerson->execute([$teamId, $index + 1, $person['fullName'], $person['gender'], $person['email'], $person['phone'], $person['birthDate'], $person['education'], $person['meal']]);
+            $insertPerson->execute([$teamId, $index + 1, $person['fullName'], $person['school'], $person['department'], $person['classLevel'], (int)$person['hasFoodNeeds'], $person['foodNeedsDetails'], $person['email'], $person['phone']]);
         }
         $pdo->commit();
     } catch (Throwable $error) {
@@ -462,7 +465,7 @@ try {
     if (str_starts_with($path, '/api/admin/')) {
         requireAdmin();
         if ($path === '/api/admin/entries' && $method === 'GET') {
-            $entries = db()->query('SELECT r.id, r.team_id AS teamId, r.full_name AS fullName, t.name AS teamName, r.participant_number AS participantNumber, r.gender, r.email, r.phone, r.birth_date AS birthDate, r.education, r.meal, DATE_FORMAT(r.created_at, "%Y-%m-%d %H:%i:%s") AS createdAt FROM registrations r JOIN teams t ON t.id = r.team_id ORDER BY t.name, r.participant_number')->fetchAll();
+            $entries = db()->query('SELECT r.id, r.team_id AS teamId, r.full_name AS fullName, t.name AS teamName, r.participant_number AS participantNumber, r.email, r.phone, r.school, r.department, r.class_level AS classLevel, r.has_food_needs AS hasFoodNeeds, r.food_needs_details AS foodNeedsDetails, DATE_FORMAT(r.created_at, "%Y-%m-%d %H:%i:%s") AS createdAt FROM registrations r JOIN teams t ON t.id = r.team_id ORDER BY t.name, r.participant_number')->fetchAll();
             respond(['entries' => $entries, 'emailConfigured' => emailReady()]);
         }
         if ($path === '/api/admin/announcements' && $method === 'POST') handleAnnouncement();

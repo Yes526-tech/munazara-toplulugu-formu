@@ -1,0 +1,479 @@
+<?php
+declare(strict_types=1);
+
+date_default_timezone_set('UTC');
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+
+$configPath = dirname(__DIR__, 2) . '/app-config.php';
+if (!is_file($configPath)) {
+    respond(['error' => 'Sunucu ayarları yapılmamış. Yönetici yapılandırma dosyasını eklemeli.'], 503);
+}
+$config = require $configPath;
+
+function respond(array $data, int $status = 200, array $headers = []): never
+{
+    http_response_code($status);
+    foreach ($headers as $name => $value) header($name . ': ' . $value);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+function requestBody(): array
+{
+    $body = json_decode(file_get_contents('php://input') ?: '', true);
+    return is_array($body) ? $body : [];
+}
+
+function db(): PDO
+{
+    global $config;
+    static $pdo = null;
+    if ($pdo instanceof PDO) return $pdo;
+    $host = (string)($config['DB_HOST'] ?? 'localhost');
+    $name = (string)($config['DB_NAME'] ?? '');
+    $user = (string)($config['DB_USER'] ?? '');
+    $password = (string)($config['DB_PASSWORD'] ?? '');
+    $charset = (string)($config['DB_CHARSET'] ?? 'utf8mb4');
+    if ($name === '' || $user === '') throw new RuntimeException('Database configuration is missing.');
+    $pdo = new PDO("mysql:host={$host};dbname={$name};charset={$charset}", $user, $password, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+    ]);
+    $pdo->exec("SET time_zone = '+00:00'");
+    return $pdo;
+}
+
+function sameOrigin(): bool
+{
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    if ($origin === '' || $host === '') return false;
+    $originHost = parse_url($origin, PHP_URL_HOST);
+    return is_string($originHost) && strtolower($originHost) === strtolower(preg_replace('/:\\d+$/', '', $host));
+}
+
+function startAdminSession(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) return;
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    session_name('munazara_admin');
+    session_set_cookie_params([
+        'lifetime' => 8 * 60 * 60,
+        'path' => '/',
+        'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'),
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+    session_start();
+}
+
+function requireAdmin(): void
+{
+    startAdminSession();
+    if (($_SESSION['admin'] ?? false) !== true || (int)($_SESSION['expires_at'] ?? 0) < time()) {
+        $_SESSION = [];
+        respond(['error' => 'Yönetici oturumu gerekli.'], 401);
+    }
+}
+
+function normalizeTeamName(string $name): string
+{
+    $name = preg_replace('/\s+/u', ' ', trim($name)) ?? trim($name);
+    return function_exists('mb_strtolower') ? mb_strtolower($name, 'UTF-8') : strtolower($name);
+}
+
+function validateRegistration(array $body): array|string
+{
+    $teamName = preg_replace('/\s+/u', ' ', trim((string)($body['teamName'] ?? ''))) ?? '';
+    $normalized = normalizeTeamName($teamName);
+    if (mbLen($teamName) < 2 || mbLen($teamName) > 60 || !preg_match("/^[\p{L}\p{N} ._'-]+$/u", $teamName)) return 'Takım adını 2–60 karakter arasında girin.';
+    if (!isset($body['participants']) || !is_array($body['participants']) || count($body['participants']) !== 2) return 'Takımın iki yarışmacısının bilgilerini de doldurun.';
+    $allowedClassLevels = ['hazirlik', '1', '2', '3', '4', '5', '6', 'lisansustu', 'diger'];
+    $participants = [];
+    foreach ($body['participants'] as $person) {
+        if (!is_array($person)) return 'Yarışmacı bilgilerini kontrol edin.';
+        $fullName = preg_replace('/\s+/u', ' ', trim((string)($person['fullName'] ?? ''))) ?? '';
+        $email = strtolower(trim((string)($person['email'] ?? '')));
+        $phone = trim((string)($person['phone'] ?? ''));
+        $school = preg_replace('/\s+/u', ' ', trim((string)($person['school'] ?? ''))) ?? '';
+        $department = preg_replace('/\s+/u', ' ', trim((string)($person['department'] ?? ''))) ?? '';
+        $classLevel = (string)($person['classLevel'] ?? '');
+        $hasFoodNeeds = $person['hasFoodNeeds'] ?? null;
+        $foodNeedsDetails = preg_replace('/\s+/u', ' ', trim((string)($person['foodNeedsDetails'] ?? ''))) ?? '';
+        if (mbLen($fullName) < 2 || mbLen($fullName) > 120) return 'İki yarışmacının ad soyad bilgisini de kontrol edin.';
+        if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) return 'İki yarışmacının e-posta adresini de kontrol edin.';
+        if (strlen($phone) < 7 || strlen($phone) > 25 || !preg_match('/^[+\d\s().-]+$/', $phone)) return 'Telefon numarası geçersiz.';
+        if (mbLen($school) < 2 || mbLen($school) > 160) return 'İki yarışmacının okul/üniversite bilgisini de kontrol edin.';
+        if (mbLen($department) < 2 || mbLen($department) > 160) return 'İki yarışmacının bölüm bilgisini de kontrol edin.';
+        if (!in_array($classLevel, $allowedClassLevels, true)) return 'İki yarışmacının sınıf bilgisini de seçin.';
+        if (!is_bool($hasFoodNeeds)) return 'Beslenme tercihi veya yemek hassasiyeti için evet/hayır seçin.';
+        if (mbLen($foodNeedsDetails) > 1000 || ($hasFoodNeeds && mbLen($foodNeedsDetails) < 2)) return 'Varsa beslenme tercihi veya yemek hassasiyetinizi belirtin.';
+        $participants[] = [
+            'fullName' => $fullName, 'email' => $email, 'phone' => $phone,
+            'school' => $school, 'department' => $department, 'classLevel' => $classLevel,
+            'hasFoodNeeds' => $hasFoodNeeds, 'foodNeedsDetails' => $hasFoodNeeds ? $foodNeedsDetails : '',
+        ];
+    }
+    if ($participants[0]['email'] === $participants[1]['email']) return 'İki yarışmacı farklı e-posta adresleri kullanmalı.';
+    if (!allTrue($body['privacyAccepted'] ?? null)) return 'İki yarışmacı da KVKK aydınlatma metnini okuyup onaylamalıdır.';
+    if (!allTrue($body['foodDisclaimerAccepted'] ?? null)) return 'İki yarışmacı da yemek ve alerji bilgilendirmesini okuyup onaylamalıdır.';
+    if (!allTrue($body['emailUpdatesAccepted'] ?? null)) return 'İki yarışmacı da etkinlik e-posta bildirimlerini kabul etmelidir.';
+    return ['teamName' => $teamName, 'normalizedName' => $normalized, 'participants' => $participants];
+}
+
+function mbLen(string $value): int
+{
+    return function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value);
+}
+
+function allTrue(mixed $values): bool
+{
+    return is_array($values) && count($values) === 2 && $values[0] === true && $values[1] === true;
+}
+
+function html(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function emailSenderReady(): bool
+{
+    global $config;
+    return !empty($config['RESEND_API_KEY']) && !empty($config['EMAIL_FROM']);
+}
+
+function emailReady(): bool
+{
+    global $config;
+    return emailSenderReady() && !empty($config['RESEND_SEGMENT_ID']);
+}
+
+function resendRequest(string $path, ?array $body = null, string $method = 'POST'): array
+{
+    global $config;
+    if (!function_exists('curl_init')) throw new RuntimeException('PHP cURL extension is unavailable.');
+    $curl = curl_init('https://api.resend.com' . $path);
+    $headers = ['Authorization: Bearer ' . $config['RESEND_API_KEY'], 'Content-Type: application/json'];
+    curl_setopt_array($curl, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CUSTOMREQUEST => $method,
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_TIMEOUT => 20,
+    ]);
+    if ($body !== null) curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    $raw = curl_exec($curl);
+    $status = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
+    $curlError = curl_error($curl);
+    curl_close($curl);
+    if ($raw === false) throw new RuntimeException('Resend network request failed: ' . $curlError, 502);
+    $data = json_decode($raw, true);
+    if ($status < 200 || $status >= 300) {
+        $message = is_array($data) ? (string)($data['message'] ?? $data['error'] ?? 'Resend request failed.') : 'Resend request failed.';
+        throw new RuntimeException($message, $status);
+    }
+    return is_array($data) ? $data : [];
+}
+
+function addEmailContact(array $person): bool
+{
+    global $config;
+    if (!emailReady()) return false;
+    $parts = preg_split('/\s+/u', trim($person['fullName']), 2) ?: [];
+    try {
+        resendRequest('/contacts', [
+            'email' => $person['email'],
+            'first_name' => $parts[0] ?? '',
+            'last_name' => $parts[1] ?? '',
+            'segments' => [['id' => $config['RESEND_SEGMENT_ID']]],
+            'unsubscribed' => false,
+        ]);
+    } catch (Throwable $error) {
+        if ((int)$error->getCode() !== 409) throw $error;
+        $existing = resendRequest('/contacts/' . rawurlencode($person['email']), null, 'GET');
+        if (($existing['unsubscribed'] ?? false) === true) return false;
+        resendRequest('/contacts/' . rawurlencode($person['email']) . '/segments/' . rawurlencode($config['RESEND_SEGMENT_ID']), null, 'POST');
+    }
+    return true;
+}
+
+function sendRegistrationConfirmation(string $teamName, array $participants): array
+{
+    global $config;
+    if (!emailSenderReady()) return ['sent' => 0, 'configured' => false];
+    $emails = [];
+    foreach ($participants as $person) {
+        $message = 'Merhaba ' . $person['fullName'] . ",\n\n" . $teamName . ' takımının iki yarışmacılı başvurusu başarıyla kaydedildi. Yarışma tarihi, saati ve organizasyonla ilgili bilgilendirmeler bu e-posta adresine gönderilecektir.' . "\n\nSelçuk Üniversitesi Münazara Topluluğu";
+        $emails[] = [
+            'from' => $config['EMAIL_FROM'], 'to' => [$person['email']],
+            'reply_to' => $config['EMAIL_REPLY_TO'] ?? null,
+            'subject' => 'Münazara Topluluğu takım başvurunuz alındı',
+            'html' => '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#262720;line-height:1.7"><p>Merhaba ' . html($person['fullName']) . ',</p><h1 style="font-size:24px">Başvurunuz alındı</h1><p><strong>' . html($teamName) . '</strong> takımının iki yarışmacılı başvurusu başarıyla kaydedildi.</p><p>Yarışma tarihi, saati ve organizasyonla ilgili bilgilendirmeler bu e-posta adresine gönderilecektir.</p><p>Selçuk Üniversitesi Münazara Topluluğu</p></div>',
+            'text' => $message,
+        ];
+    }
+    $result = resendRequest('/emails/batch', $emails);
+    return ['sent' => count($result['data'] ?? $emails), 'configured' => true];
+}
+
+function publicDraw(?array $row): ?array
+{
+    if (!$row || $row['status'] !== 'complete') return null;
+    return [
+        'assignments' => json_decode((string)$row['assignments_json'], true) ?: [],
+        'seed' => $row['seed_hex'], 'seedHash' => $row['seed_hash'],
+        'createdAt' => $row['created_at'], 'completedAt' => $row['completed_at'],
+        'algorithm' => 'HMAC-SHA-256 tabanlı, reddetme örneklemeli Fisher–Yates; her takım eşit olasılıkla bir müsabaka ve konuşma pozisyonu alır.',
+    ];
+}
+
+function createAssignments(array $teams, string $seedHex): array
+{
+    $seed = hex2bin($seedHex);
+    if ($seed === false) throw new RuntimeException('Invalid draw seed.');
+    $counter = 0;
+    for ($index = count($teams) - 1; $index > 0; $index--) {
+        $other = randomBelow($index + 1, $seed, $counter);
+        [$teams[$index], $teams[$other]] = [$teams[$other], $teams[$index]];
+    }
+    $slots = ['hukumet-giris', 'hukumet-cikis', 'muhalefet-giris', 'muhalefet-cikis'];
+    $assignments = [];
+    foreach (array_chunk($teams, 4) as $roundIndex => $group) {
+        $roundSlots = [];
+        foreach ($slots as $index => $slot) $roundSlots[$slot] = $group[$index]['name'];
+        $assignments[] = ['round' => $roundIndex + 1, 'slots' => $roundSlots];
+    }
+    return $assignments;
+}
+
+function randomBelow(int $max, string $seed, int &$counter): int
+{
+    $ceiling = intdiv(0x100000000, $max) * $max;
+    while (true) {
+        $block = hash_hmac('sha256', pack('N', $counter++), $seed, true);
+        for ($index = 0; $index + 4 <= strlen($block); $index += 4) {
+            $value = unpack('Nvalue', substr($block, $index, 4))['value'];
+            if ($value < $ceiling) return $value % $max;
+        }
+    }
+}
+
+function stats(): array
+{
+    $pdo = db();
+    $people = (int)$pdo->query('SELECT COUNT(*) FROM registrations')->fetchColumn();
+    $teams = (int)$pdo->query('SELECT COUNT(*) FROM teams')->fetchColumn();
+    $complete = (int)$pdo->query('SELECT COUNT(*) FROM (SELECT team_id FROM registrations GROUP BY team_id HAVING COUNT(*) = 2) complete_teams')->fetchColumn();
+    $draw = $pdo->query("SELECT status FROM draws WHERE id = 1")->fetchColumn();
+    return [
+        'people' => $people, 'teams' => $teams, 'completeTeams' => $complete,
+        'incompleteTeams' => $teams - $complete, 'rounds' => intdiv($complete, 4),
+        'remainder' => $complete % 4, 'drawStatus' => $draw ?: null,
+    ];
+}
+
+function lockAppState(PDO $pdo): void
+{
+    $pdo->query('SELECT id FROM app_state WHERE id = 1 FOR UPDATE')->fetch();
+}
+
+function handleRegister(): never
+{
+    $value = validateRegistration(requestBody());
+    if (is_string($value)) respond(['error' => $value], 400);
+    $pdo = db();
+    try {
+        $pdo->beginTransaction();
+        lockAppState($pdo);
+        if ($pdo->query('SELECT id FROM draws WHERE id = 1')->fetch()) {
+            $pdo->rollBack();
+            respond(['error' => 'Kura çekildiği için kayıtlar kapatıldı.'], 409);
+        }
+        $teamCheck = $pdo->prepare('SELECT id FROM teams WHERE normalized_name = ?');
+        $teamCheck->execute([$value['normalizedName']]);
+        if ($teamCheck->fetch()) {
+            $pdo->rollBack();
+            respond(['error' => 'Bu takım adı daha önce kullanılmış. Farklı bir takım adı seçin.'], 409);
+        }
+        $emailCheck = $pdo->prepare('SELECT email FROM registrations WHERE email = ? OR email = ? LIMIT 1');
+        $emailCheck->execute([$value['participants'][0]['email'], $value['participants'][1]['email']]);
+        if ($emailCheck->fetch()) {
+            $pdo->rollBack();
+            respond(['error' => 'Bu e-posta adresiyle daha önce kayıt yapılmış.'], 409);
+        }
+        $insertTeam = $pdo->prepare('INSERT INTO teams (name, normalized_name) VALUES (?, ?)');
+        $insertTeam->execute([$value['teamName'], $value['normalizedName']]);
+        $teamId = (int)$pdo->lastInsertId();
+        $insertPerson = $pdo->prepare('INSERT INTO registrations (team_id, participant_number, full_name, school, department, class_level, has_food_needs, food_needs_details, email, phone, email_updates_accepted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)');
+        foreach ($value['participants'] as $index => $person) {
+            $insertPerson->execute([$teamId, $index + 1, $person['fullName'], $person['school'], $person['department'], $person['classLevel'], (int)$person['hasFoodNeeds'], $person['foodNeedsDetails'], $person['email'], $person['phone']]);
+        }
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $error;
+    }
+
+    $notifications = ['sent' => 0, 'configured' => emailSenderReady(), 'audienceConfigured' => emailReady()];
+    if (emailSenderReady()) {
+        if (emailReady()) {
+            foreach ($value['participants'] as $person) {
+                try { if (addEmailContact($person)) $notifications['contactsAdded'] = ($notifications['contactsAdded'] ?? 0) + 1; }
+                catch (Throwable $error) { error_log('Email contact sync failed: ' . $error->getMessage()); }
+            }
+        }
+        try { $notifications += sendRegistrationConfirmation($value['teamName'], $value['participants']); }
+        catch (Throwable $error) { error_log('Registration confirmation email failed: ' . $error->getMessage()); $notifications['failed'] = true; }
+    }
+    respond(['ok' => true, 'emailNotifications' => $notifications], 201);
+}
+
+function handleAnnouncement(): never
+{
+    if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
+    if (!emailReady()) respond(['error' => 'E-posta servisi henüz yapılandırılmadı.'], 503);
+    $body = requestBody();
+    $subject = preg_replace('/\s+/u', ' ', trim((string)($body['subject'] ?? ''))) ?? '';
+    $message = trim((string)($body['message'] ?? ''));
+    $eventAt = trim((string)($body['eventAt'] ?? ''));
+    $scheduledAt = trim((string)($body['scheduledAt'] ?? ''));
+    if (mbLen($subject) < 3 || mbLen($subject) > 120) respond(['error' => 'Konu 3–120 karakter arasında olmalı.'], 400);
+    if (mbLen($message) < 10 || mbLen($message) > 5000) respond(['error' => 'Bilgilendirme metni 10–5000 karakter arasında olmalı.'], 400);
+    $eventDate = null;
+    if ($eventAt !== '') {
+        $eventDate = DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $eventAt, new DateTimeZone('UTC'));
+        if (!$eventDate || $eventDate->format('Y-m-d\\TH:i') !== $eventAt) respond(['error' => 'Etkinlik tarihi geçersiz.'], 400);
+    }
+    $scheduled = null;
+    if ($scheduledAt !== '') {
+        try { $scheduled = new DateTimeImmutable($scheduledAt); }
+        catch (Throwable) { respond(['error' => 'Gönderim zamanı geçersiz.'], 400); }
+        if ($scheduled->getTimestamp() < time() + 60) respond(['error' => 'Gönderim zamanı en az bir dakika ileride olmalı.'], 400);
+    }
+    $pdo = db();
+    $people = $pdo->query('SELECT full_name AS fullName, email FROM registrations WHERE email_updates_accepted = 1')->fetchAll();
+    foreach ($people as $person) {
+        try { addEmailContact($person); }
+        catch (Throwable $error) { error_log('Announcement contact sync failed: ' . $error->getMessage()); respond(['error' => 'Duyuru alıcı listesi eşitlenemedi. Lütfen tekrar deneyin.'], 502); }
+    }
+    $htmlMessage = nl2br(html($message), false);
+    $htmlEvent = $eventDate ? '<p style="padding:12px 16px;background:#f5f3ee"><strong>Etkinlik tarihi ve saati:</strong> ' . html($eventDate->format('d.m.Y · H:i')) . '</p>' : '';
+    $broadcast = [
+        'segment_id' => $config['RESEND_SEGMENT_ID'], 'from' => $config['EMAIL_FROM'], 'subject' => $subject,
+        'html' => '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#262720;line-height:1.7"><p>Merhaba {{{contact.first_name|yarışmacı}}},</p>' . $htmlEvent . '<p>' . $htmlMessage . '</p><p>Selçuk Üniversitesi Münazara Topluluğu</p><hr style="border:0;border-top:1px solid #ddd"><p style="font-size:12px;color:#777">Etkinlik e-posta bildirimlerini almak istemiyorsanız <a href="{{{RESEND_UNSUBSCRIBE_URL}}}">buradan abonelikten çıkabilirsiniz.</a></p></div>',
+        'send' => true,
+    ];
+    if ($scheduled) $broadcast['scheduled_at'] = $scheduled->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\\TH:i:s.v\\Z');
+    try {
+        $result = resendRequest('/broadcasts', $broadcast);
+        respond(['ok' => true, 'scheduled' => (bool)$scheduled, 'broadcastId' => $result['id'] ?? ($result['data']['id'] ?? null)]);
+    } catch (Throwable $error) {
+        error_log('Announcement send failed: ' . $error->getMessage());
+        respond(['error' => 'Duyuru gönderilemedi. E-posta servisi ayarlarını ve alıcı segmentini kontrol edin.'], 502);
+    }
+}
+
+function handleDraw(): never
+{
+    if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
+    $pdo = db();
+    try {
+        $pdo->beginTransaction();
+        lockAppState($pdo);
+        $existing = $pdo->query('SELECT * FROM draws WHERE id = 1')->fetch();
+        if ($existing) {
+            $pdo->commit();
+            respond(['draw' => publicDraw($existing), 'alreadyDrawn' => true]);
+        }
+        $teams = $pdo->query('SELECT t.id, t.name FROM teams t JOIN registrations r ON r.team_id = t.id GROUP BY t.id, t.name HAVING COUNT(r.id) = 2 ORDER BY t.id')->fetchAll();
+        if (count($teams) < 4 || count($teams) % 4 !== 0) {
+            $pdo->rollBack();
+            respond(['error' => 'Kura için tamamlanmış takım sayısı en az dört olmalı ve dördün katı olmalı.'], 409);
+        }
+        $seedHex = bin2hex(random_bytes(32));
+        $assignments = createAssignments($teams, $seedHex);
+        $now = gmdate('Y-m-d H:i:s');
+        $insert = $pdo->prepare("INSERT INTO draws (id, status, seed_hex, seed_hash, assignments_json, created_at, completed_at) VALUES (1, 'complete', ?, ?, ?, ?, ?)");
+        $insert->execute([$seedHex, hash('sha256', hex2bin($seedHex)), json_encode($assignments, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $now, $now]);
+        $row = $pdo->query('SELECT * FROM draws WHERE id = 1')->fetch();
+        $pdo->commit();
+        respond(['draw' => publicDraw($row)], 201);
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $error;
+    }
+}
+
+function handleDeleteTeam(int $teamId): never
+{
+    if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        lockAppState($pdo);
+        if ($pdo->query('SELECT id FROM draws WHERE id = 1')->fetch()) {
+            $pdo->rollBack();
+            respond(['error' => 'Kura çekildikten sonra kayıtlar değiştirilemez.'], 409);
+        }
+        $delete = $pdo->prepare('DELETE FROM teams WHERE id = ?');
+        $delete->execute([$teamId]);
+        $pdo->commit();
+        respond(['ok' => true]);
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $error;
+    }
+}
+
+$path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+try {
+    if ($path === '/api/teams' && $method === 'GET') respond(stats());
+    if ($path === '/api/draw' && $method === 'GET') {
+        $row = db()->query('SELECT status, seed_hex, seed_hash, assignments_json, created_at, completed_at FROM draws WHERE id = 1')->fetch() ?: null;
+        respond(['draw' => publicDraw($row)]);
+    }
+    if ($path === '/api/register' && $method === 'POST') handleRegister();
+    if ($path === '/api/admin/login' && $method === 'POST') {
+        if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
+        $email = strtolower(trim((string)(requestBody()['email'] ?? '')));
+        $body = json_decode(file_get_contents('php://input') ?: '', true);
+        if (!is_array($body)) $body = [];
+        $password = (string)($body['password'] ?? '');
+        if (!hash_equals(strtolower(trim((string)($config['ADMIN_EMAIL'] ?? ''))), $email) || !password_verify($password, (string)($config['ADMIN_PASSWORD_HASH'] ?? ''))) {
+            respond(['error' => 'E-posta veya şifre hatalı.'], 401);
+        }
+        startAdminSession();
+        session_regenerate_id(true);
+        $_SESSION['admin'] = true;
+        $_SESSION['expires_at'] = time() + 8 * 60 * 60;
+        respond(['ok' => true]);
+    }
+    if ($path === '/api/admin/logout' && $method === 'POST') {
+        if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
+        startAdminSession();
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', ['expires' => time() - 42000, 'path' => $params['path'], 'secure' => $params['secure'], 'httponly' => true, 'samesite' => 'Strict']);
+        }
+        session_destroy();
+        respond(['ok' => true]);
+    }
+    if (str_starts_with($path, '/api/admin/')) {
+        requireAdmin();
+        if ($path === '/api/admin/entries' && $method === 'GET') {
+            $entries = db()->query('SELECT r.id, r.team_id AS teamId, r.full_name AS fullName, t.name AS teamName, r.participant_number AS participantNumber, r.email, r.phone, r.school, r.department, r.class_level AS classLevel, r.has_food_needs AS hasFoodNeeds, r.food_needs_details AS foodNeedsDetails, DATE_FORMAT(r.created_at, "%Y-%m-%d %H:%i:%s") AS createdAt FROM registrations r JOIN teams t ON t.id = r.team_id ORDER BY t.name, r.participant_number')->fetchAll();
+            respond(['entries' => $entries, 'emailConfigured' => emailReady()]);
+        }
+        if ($path === '/api/admin/announcements' && $method === 'POST') handleAnnouncement();
+        if ($path === '/api/admin/draw' && $method === 'POST') handleDraw();
+        if ($method === 'DELETE' && preg_match('#^/api/admin/teams/(\d+)$#', $path, $match)) handleDeleteTeam((int)$match[1]);
+    }
+    respond(['error' => 'İstenen uç nokta bulunamadı.'], 404);
+} catch (Throwable $error) {
+    error_log('API error: ' . $error->getMessage());
+    respond(['error' => 'İşlem tamamlanamadı. Sunucu ayarlarını kontrol edin veya yeniden deneyin.'], 500);
+}

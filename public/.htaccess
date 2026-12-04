@@ -1,0 +1,19 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Keep real files and directories available as-is.
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Send API routes and the admin URL through the PHP router.
+  RewriteRule ^api(?:/.*)?$ router.php [L,QSA]
+  RewriteRule ^yonetici/?$ router.php [L,QSA]
+</IfModule>
+
+<FilesMatch "^(?:\.htaccess|router\.php)$">
+  Require all denied
+</FilesMatch>

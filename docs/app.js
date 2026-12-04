@@ -4,9 +4,7 @@ const slots = [
   ["muhalefet-giris", "Muhalefet Girişi"],
   ["muhalefet-cikis", "Muhalefet Çıkışı"],
 ];
-const genderNames = { kadin: "Kadın", erkek: "Erkek", "ikili-disinda": "İkili cinsiyet sistemi dışında", "belirtmek-istemiyorum": "Belirtmek istemiyorum" };
-const educationNames = { lise: "Lise", "on-lisans": "Ön lisans", lisans: "Lisans", "yuksek-lisans": "Yüksek lisans", doktora: "Doktora", diger: "Diğer" };
-const mealNames = { standart: "Standart", vejetaryen: "Vejetaryen", vegan: "Veganım" };
+const classNames = { hazirlik: "Hazırlık", 1: "1. sınıf", 2: "2. sınıf", 3: "3. sınıf", 4: "4. sınıf", 5: "5. sınıf", 6: "6. sınıf", lisansustu: "Lisansüstü", diger: "Diğer" };
 let registrationStats = null;
 let adminEntries = [];
 let currentDraw = null;
@@ -60,6 +58,20 @@ function moveToParticipantStep(step) {
 participantTabs.forEach((tab) => tab.addEventListener("click", () => moveToParticipantStep(Number(tab.dataset.participantStep))));
 setParticipantStep(1);
 
+document.querySelectorAll("[data-food-needs-select]").forEach((select) => {
+  const details = form.querySelector(`[data-food-needs-details-field="${select.dataset.foodNeedsSelect}"]`);
+  const textarea = details.querySelector("textarea");
+  const sync = () => {
+    const hasNeeds = select.value === "yes";
+    details.hidden = !hasNeeds;
+    textarea.disabled = !hasNeeds;
+    textarea.required = hasNeeds;
+    if (!hasNeeds) textarea.value = "";
+  };
+  select.addEventListener("change", sync);
+  sync();
+});
+
 function renderStats() {
   if (!registrationStats) return;
   $("#group-count").textContent = registrationStats.completeTeams;
@@ -91,7 +103,7 @@ form.addEventListener("change", () => { formAlert.hidden = true; updateSubmitSta
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   formAlert.hidden = true;
-  const invalidControl = [...form.querySelectorAll("input, select")].find((control) => !control.disabled && !control.checkValidity());
+  const invalidControl = [...form.querySelectorAll("input, select, textarea")].find((control) => !control.disabled && !control.checkValidity());
   if (invalidControl) {
     const invalidStep = participantSteps.findIndex((panel) => panel.contains(invalidControl));
     if (invalidStep >= 0 && activeParticipantStep !== invalidStep + 1) setParticipantStep(invalidStep + 1);
@@ -108,12 +120,13 @@ form.addEventListener("submit", async (event) => {
   const values = Object.fromEntries(new FormData(form).entries());
   const participants = [1, 2].map((number) => ({
     fullName: values[`p${number}FullName`],
-    gender: values[`p${number}Gender`],
     email: values[`p${number}Email`],
     phone: values[`p${number}Phone`],
-    birthDate: values[`p${number}BirthDate`],
-    education: values[`p${number}Education`],
-    meal: values[`p${number}Meal`],
+    school: values[`p${number}School`],
+    department: values[`p${number}Department`],
+    classLevel: values[`p${number}ClassLevel`],
+    hasFoodNeeds: values[`p${number}HasFoodNeeds`] === "yes",
+    foodNeedsDetails: values[`p${number}FoodNeedsDetails`] || "",
   }));
   const registration = {
     teamName: values.teamName,
@@ -222,10 +235,10 @@ function renderAdminEntries() {
   $("#admin-summary").innerHTML = `<span><strong>${registered}</strong> yarışmacı</span><span><strong>${fullTeams}</strong> tamamlanmış takım</span><span><strong>${roundText}</strong></span>`;
   if (!adminEntries.length) { body.innerHTML = '<tr><td class="empty-row" colspan="5">Henüz başvuru yok.</td></tr>'; return; }
   body.innerHTML = adminEntries.map((entry) => `<tr>
-    <td><strong>${escapeHTML(entry.fullName)}</strong><div class="table-sub">${escapeHTML(genderNames[entry.gender] || entry.gender)}</div></td>
+    <td><strong>${escapeHTML(entry.fullName)}</strong><div class="table-sub">Yarışmacı ${entry.participantNumber}</div></td>
     <td><strong>${escapeHTML(entry.teamName)}</strong><div class="table-sub">Yarışmacı ${entry.participantNumber}</div></td>
     <td>${escapeHTML(entry.email)}<div class="table-sub">${escapeHTML(entry.phone)}</div></td>
-    <td>${escapeHTML(entry.birthDate)}<div class="table-sub">${escapeHTML(educationNames[entry.education] || entry.education)} · ${escapeHTML(mealNames[entry.meal] || entry.meal)}</div></td>
+    <td><strong>${escapeHTML(entry.school)}</strong><div class="table-sub">${escapeHTML(entry.department)} · ${escapeHTML(classNames[entry.classLevel] || entry.classLevel)}</div><div class="table-sub">${entry.hasFoodNeeds ? `Beslenme notu: ${escapeHTML(entry.foodNeedsDetails)}` : "Beslenme hassasiyeti bildirilmedi"}</div></td>
     <td>${entry.participantNumber === 1 ? `<button class="delete-entry" type="button" data-delete-team="${Number(entry.teamId)}" aria-label="${escapeHTML(entry.teamName)} takımının iki kaydını sil" ${currentDraw ? "disabled" : ""}>Takımı sil</button>` : ""}</td>
   </tr>`).join("");
   body.querySelectorAll("[data-delete-team]").forEach((button) => button.addEventListener("click", async () => {
@@ -263,8 +276,8 @@ function renderDrawConsole() {
 }
 
 $("#export-csv").addEventListener("click", () => {
-  const columns = ["Takım", "Kişi Sırası", "Ad Soyad", "Cinsiyet", "E-posta", "Telefon", "Doğum Tarihi", "Öğrenim Durumu", "Yemek Tercihi", "Kayıt Zamanı"];
-  const rows = adminEntries.map((entry) => [entry.teamName, entry.participantNumber, entry.fullName, genderNames[entry.gender], entry.email, entry.phone, entry.birthDate, educationNames[entry.education], mealNames[entry.meal], entry.createdAt]);
+  const columns = ["Takım", "Kişi Sırası", "Ad Soyad", "E-posta", "Telefon", "Okul / Üniversite", "Bölüm", "Sınıf", "Beslenme hassasiyeti", "Kayıt Zamanı"];
+  const rows = adminEntries.map((entry) => [entry.teamName, entry.participantNumber, entry.fullName, entry.email, entry.phone, entry.school, entry.department, classNames[entry.classLevel] || entry.classLevel, entry.hasFoodNeeds ? entry.foodNeedsDetails : "Yok", entry.createdAt]);
   const safe = (value) => { let text = String(value ?? "").replace(/[\r\n]+/g, " "); if (/^[=+@-]/.test(text)) text = `'${text}`; return `"${text.replaceAll('"', '""')}"`; };
   const csv = [columns, ...rows].map((row) => row.map(safe).join(",")).join("\r\n");
   const link = document.createElement("a");

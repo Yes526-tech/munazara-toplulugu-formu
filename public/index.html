@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#f6f4ef" />
     <meta name="description" content="Selçuk Üniversitesi Münazara Topluluğu yarışmacı kayıt formu." />
     <title>Yarışmacı Kaydı | Münazara Topluluğu</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/styles.css?v=7" />
+    <link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css?v=9" />
   </head>
   <body>
     <div class="page-shell">
@@ -27,7 +27,7 @@
             <p class="hero-description">Selçuk Üniversitesi Münazara Topluluğu yarışmacı başvuruları başladı. Takım adınızı yazın, iki yarışmacının bilgilerini aynı formda gönderin.</p>
           </div>
           <div class="capacity-card" aria-live="polite">
-            <div class="capacity-copy"><strong id="group-count">—</strong><span>grup oluştu</span></div>
+            <div class="capacity-copy"><strong id="group-count">0</strong><span>grup oluştu</span></div>
           </div>
         </section>
 
@@ -45,6 +45,7 @@
               <div class="field-grid">
                 <label class="field field-wide"><span>Takım adı <i>*</i></span><input name="teamName" autocomplete="off" placeholder="Takımınızın adını yazın" minlength="2" maxlength="60" required /><small>Takım adınız kura sonuçlarında kullanılır. İki yarışmacı bilgisi bu tek başvuruda gönderilir.</small></label>
               </div>
+              <aside class="fee-note" aria-label="Katılım ücreti bilgisi"><span>Katılım ücreti</span><p>Tutar ve ödeme yöntemi netleştiğinde organizasyon tarafından duyurulacaktır.</p></aside>
               <div class="participant-switch" role="tablist" aria-label="Yarışmacı bilgileri">
                 <button class="participant-tab is-active" id="participant-tab-1" type="button" role="tab" aria-selected="true" aria-controls="participant-step-1" data-participant-step="1">Yarışmacı 1</button>
                 <button class="participant-tab" id="participant-tab-2" type="button" role="tab" aria-selected="false" aria-controls="participant-step-2" data-participant-step="2">Yarışmacı 2</button>
@@ -52,27 +53,31 @@
               <div class="participant-pair">
                 <fieldset class="participant-card" id="participant-step-1" role="tabpanel" aria-labelledby="participant-tab-1"><legend><span>01</span> Yarışmacı 1</legend><div class="participant-fields">
                   <label class="field"><span>Ad soyad <i>*</i></span><input name="p1FullName" autocomplete="section-p1 name" placeholder="Adınızı ve soyadınızı yazın" required minlength="2" maxlength="120" /></label>
-                  <label class="field"><span>Cinsiyet <i>*</i></span><select name="p1Gender" required><option value="" disabled selected>Seçim yapın</option><option value="kadin">Kadın</option><option value="erkek">Erkek</option><option value="ikili-disinda">İkili cinsiyet sistemi dışında</option><option value="belirtmek-istemiyorum">Belirtmek istemiyorum</option></select></label>
+                  <label class="field"><span>Telefon numarası <i>*</i></span><input name="p1Phone" type="tel" autocomplete="section-p1 tel" inputmode="tel" placeholder="05XX XXX XX XX" maxlength="25" required /></label>
                   <label class="field"><span>E-posta <i>*</i></span><input name="p1Email" type="email" autocomplete="section-p1 email" placeholder="ornek@selcuk.edu.tr" maxlength="254" required /></label>
-                  <label class="field"><span>Telefon <i>*</i></span><input name="p1Phone" type="tel" autocomplete="section-p1 tel" inputmode="tel" placeholder="05XX XXX XX XX" maxlength="25" required /></label>
-                  <label class="field"><span>Doğum tarihi <i>*</i></span><input name="p1BirthDate" type="date" autocomplete="section-p1 bday" required /></label>
-                  <label class="field"><span>Öğrenim durumu <i>*</i></span><select name="p1Education" required><option value="" disabled selected>Seçim yapın</option><option value="lise">Lise</option><option value="on-lisans">Ön lisans</option><option value="lisans">Lisans</option><option value="yuksek-lisans">Yüksek lisans</option><option value="doktora">Doktora</option><option value="diger">Diğer</option></select></label>
-                  <fieldset class="meal-fieldset"><legend>Yemek tercihi <i>*</i></legend><div class="meal-options"><label class="meal-option"><input type="radio" name="p1Meal" value="standart" required /><span class="meal-radio"></span><span><strong>Standart</strong></span></label><label class="meal-option"><input type="radio" name="p1Meal" value="vejetaryen" /><span class="meal-radio"></span><span><strong>Vejetaryen</strong></span></label><label class="meal-option"><input type="radio" name="p1Meal" value="vegan" /><span class="meal-radio"></span><span><strong>Veganım</strong></span></label></div></fieldset>
+                  <label class="field"><span>Okul / üniversite <i>*</i></span><input name="p1School" autocomplete="section-p1 organization" placeholder="Okulunuzun adını yazın" maxlength="160" required /></label>
+                  <label class="field"><span>Bölüm <i>*</i></span><input name="p1Department" autocomplete="section-p1 organization-title" placeholder="Bölümünüzü yazın" maxlength="160" required /></label>
+                  <label class="field"><span>Sınıf <i>*</i></span><select name="p1ClassLevel" required><option value="" disabled selected>Seçim yapın</option><option value="hazirlik">Hazırlık</option><option value="1">1. sınıf</option><option value="2">2. sınıf</option><option value="3">3. sınıf</option><option value="4">4. sınıf</option><option value="5">5. sınıf</option><option value="6">6. sınıf</option><option value="lisansustu">Lisansüstü</option><option value="diger">Diğer</option></select></label>
+                  <label class="field"><span>Beslenme tercihi veya yemek hassasiyetiniz var mı? <i>*</i></span><select name="p1HasFoodNeeds" data-food-needs-select="1" required><option value="" disabled selected>Seçim yapın</option><option value="no">Hayır</option><option value="yes">Evet</option></select><small>Vegan/vejetaryen beslenme, alerji, gluten hassasiyeti veya intolerans gibi durumlar.</small></label>
+                  <label class="field field-wide" data-food-needs-details-field="1" hidden><span>Varsa beslenme tercihinizi veya hassasiyetinizi belirtin <i>*</i></span><textarea name="p1FoodNeedsDetails" rows="3" maxlength="1000" placeholder="Örn. vegan beslenme, gluten hassasiyeti veya fındık alerjisi" disabled></textarea></label>
                 </div><div class="consent-list" aria-label="Yarışmacı 1 onayları">
                   <label class="privacy-check"><input id="p1-privacy-accepted" type="checkbox" name="p1PrivacyAccepted" required disabled /><span class="checkmark"></span><span><a href="#privacy" data-privacy-consent="p1-privacy-accepted">KVKK Aydınlatma Metni</a>'ni okudum ve anladım. <i>*</i></span></label>
                   <label class="privacy-check"><input id="p1-food-disclaimer-accepted" type="checkbox" name="p1FoodDisclaimerAccepted" required disabled /><span class="checkmark"></span><span><a href="#food-disclaimer" data-food-consent="p1-food-disclaimer-accepted">Yemek ve alerji bilgilendirmesini</a> okudum ve anladım. <i>*</i></span></label>
+                  <label class="privacy-check"><input id="p1-email-updates-accepted" type="checkbox" name="p1EmailUpdatesAccepted" required /><span class="checkmark"></span><span>Etkinlik tarihi ve organizasyon duyurularının e-posta adresime gönderilmesini kabul ediyorum. <i>*</i></span></label>
                 </div></fieldset>
                 <fieldset class="participant-card" id="participant-step-2" role="tabpanel" aria-labelledby="participant-tab-2" hidden><legend><span>02</span> Yarışmacı 2</legend><div class="participant-fields">
                   <label class="field"><span>Ad soyad <i>*</i></span><input name="p2FullName" autocomplete="section-p2 name" placeholder="Adınızı ve soyadınızı yazın" required minlength="2" maxlength="120" /></label>
-                  <label class="field"><span>Cinsiyet <i>*</i></span><select name="p2Gender" required><option value="" disabled selected>Seçim yapın</option><option value="kadin">Kadın</option><option value="erkek">Erkek</option><option value="ikili-disinda">İkili cinsiyet sistemi dışında</option><option value="belirtmek-istemiyorum">Belirtmek istemiyorum</option></select></label>
+                  <label class="field"><span>Telefon numarası <i>*</i></span><input name="p2Phone" type="tel" autocomplete="section-p2 tel" inputmode="tel" placeholder="05XX XXX XX XX" maxlength="25" required /></label>
                   <label class="field"><span>E-posta <i>*</i></span><input name="p2Email" type="email" autocomplete="section-p2 email" placeholder="ornek@selcuk.edu.tr" maxlength="254" required /></label>
-                  <label class="field"><span>Telefon <i>*</i></span><input name="p2Phone" type="tel" autocomplete="section-p2 tel" inputmode="tel" placeholder="05XX XXX XX XX" maxlength="25" required /></label>
-                  <label class="field"><span>Doğum tarihi <i>*</i></span><input name="p2BirthDate" type="date" autocomplete="section-p2 bday" required /></label>
-                  <label class="field"><span>Öğrenim durumu <i>*</i></span><select name="p2Education" required><option value="" disabled selected>Seçim yapın</option><option value="lise">Lise</option><option value="on-lisans">Ön lisans</option><option value="lisans">Lisans</option><option value="yuksek-lisans">Yüksek lisans</option><option value="doktora">Doktora</option><option value="diger">Diğer</option></select></label>
-                  <fieldset class="meal-fieldset"><legend>Yemek tercihi <i>*</i></legend><div class="meal-options"><label class="meal-option"><input type="radio" name="p2Meal" value="standart" required /><span class="meal-radio"></span><span><strong>Standart</strong></span></label><label class="meal-option"><input type="radio" name="p2Meal" value="vejetaryen" /><span class="meal-radio"></span><span><strong>Vejetaryen</strong></span></label><label class="meal-option"><input type="radio" name="p2Meal" value="vegan" /><span class="meal-radio"></span><span><strong>Veganım</strong></span></label></div></fieldset>
+                  <label class="field"><span>Okul / üniversite <i>*</i></span><input name="p2School" autocomplete="section-p2 organization" placeholder="Okulunuzun adını yazın" maxlength="160" required /></label>
+                  <label class="field"><span>Bölüm <i>*</i></span><input name="p2Department" autocomplete="section-p2 organization-title" placeholder="Bölümünüzü yazın" maxlength="160" required /></label>
+                  <label class="field"><span>Sınıf <i>*</i></span><select name="p2ClassLevel" required><option value="" disabled selected>Seçim yapın</option><option value="hazirlik">Hazırlık</option><option value="1">1. sınıf</option><option value="2">2. sınıf</option><option value="3">3. sınıf</option><option value="4">4. sınıf</option><option value="5">5. sınıf</option><option value="6">6. sınıf</option><option value="lisansustu">Lisansüstü</option><option value="diger">Diğer</option></select></label>
+                  <label class="field"><span>Beslenme tercihi veya yemek hassasiyetiniz var mı? <i>*</i></span><select name="p2HasFoodNeeds" data-food-needs-select="2" required><option value="" disabled selected>Seçim yapın</option><option value="no">Hayır</option><option value="yes">Evet</option></select><small>Vegan/vejetaryen beslenme, alerji, gluten hassasiyeti veya intolerans gibi durumlar.</small></label>
+                  <label class="field field-wide" data-food-needs-details-field="2" hidden><span>Varsa beslenme tercihinizi veya hassasiyetinizi belirtin <i>*</i></span><textarea name="p2FoodNeedsDetails" rows="3" maxlength="1000" placeholder="Örn. vegan beslenme, gluten hassasiyeti veya fındık alerjisi" disabled></textarea></label>
                 </div><div class="consent-list" aria-label="Yarışmacı 2 onayları">
                   <label class="privacy-check"><input id="p2-privacy-accepted" type="checkbox" name="p2PrivacyAccepted" required disabled /><span class="checkmark"></span><span><a href="#privacy" data-privacy-consent="p2-privacy-accepted">KVKK Aydınlatma Metni</a>'ni okudum ve anladım. <i>*</i></span></label>
                   <label class="privacy-check"><input id="p2-food-disclaimer-accepted" type="checkbox" name="p2FoodDisclaimerAccepted" required disabled /><span class="checkmark"></span><span><a href="#food-disclaimer" data-food-consent="p2-food-disclaimer-accepted">Yemek ve alerji bilgilendirmesini</a> okudum ve anladım. <i>*</i></span></label>
+                  <label class="privacy-check"><input id="p2-email-updates-accepted" type="checkbox" name="p2EmailUpdatesAccepted" required /><span class="checkmark"></span><span>Etkinlik tarihi ve organizasyon duyurularının e-posta adresime gönderilmesini kabul ediyorum. <i>*</i></span></label>
                 </div></fieldset>
               </div>
               <div class="form-bottom"><button class="submit-button" id="submit-button" type="submit" disabled><span>Takım başvurusunu gönder</span><span aria-hidden="true">↗</span></button></div>
@@ -84,6 +89,19 @@
         <section class="admin-panel" id="admin-panel" hidden aria-labelledby="admin-title">
           <div class="admin-panel-head"><div><div class="section-kicker"><span>YÖNETİM</span> KAYITLAR VE KURA</div><h2 id="admin-title">Başvurular</h2></div><div class="admin-actions"><button class="outline-button" id="export-csv" type="button">CSV indir ↓</button><button class="text-button" id="admin-logout" type="button">Oturumu kapat</button></div></div>
           <div class="admin-summary" id="admin-summary"></div>
+          <section class="email-announcements" aria-labelledby="email-announcements-title">
+            <div class="section-kicker"><span>E-POSTA</span> YARIŞMACI BİLGİLENDİRMESİ</div>
+            <h3 id="email-announcements-title">Tarih ve duyuru gönder</h3>
+            <p class="email-status" id="email-status" role="status"></p>
+            <form id="announcement-form" class="announcement-form">
+              <label class="field"><span>Konu <i>*</i></span><input name="subject" maxlength="120" required placeholder="Örn. Münazara yarışması tarih bilgisi" /></label>
+              <label class="field"><span>Etkinlik tarihi ve saati</span><input name="eventAt" type="datetime-local" /></label>
+              <label class="field"><span>Gönderim zamanı <small>(boş bırakılırsa hemen gönderilir)</small></span><input name="scheduledAt" type="datetime-local" /></label>
+              <label class="field"><span>Bilgilendirme <i>*</i></span><textarea name="message" rows="5" minlength="10" maxlength="5000" required placeholder="Yarışmacılara iletilecek bilgiyi yazın."></textarea></label>
+              <div class="form-alert" id="announcement-alert" role="alert" hidden></div>
+              <button class="submit-button" id="announcement-submit" type="submit"><span>Duyuruyu gönder</span><span aria-hidden="true">↗</span></button>
+            </form>
+          </section>
           <div class="draw-console" id="draw-console"></div>
           <div class="table-wrap"><table><thead><tr><th>Yarışmacı</th><th>Takım / sıra</th><th>İletişim</th><th>Detaylar</th><th></th></tr></thead><tbody id="admin-entries"></tbody></table></div>
           <div class="draw-results" id="draw-results" hidden></div>
@@ -104,7 +122,7 @@
     <dialog id="privacy-dialog" class="dialog privacy-dialog" aria-labelledby="privacy-dialog-title">
       <form method="dialog"><button class="dialog-close" aria-label="Kapat">×</button></form>
       <div class="section-kicker"><span>BİLGİLENDİRME</span> KİŞİSEL VERİLER</div><h2 id="privacy-dialog-title">KVKK Aydınlatma Metni</h2>
-      <div class="privacy-copy"><p><strong>Bu metin yayına alınmadan önce etkinlik düzenleyicisinin gerçek iletişim ve saklama bilgileriyle tamamlanmalıdır.</strong> Veri sorumlusunun unvanı, başvuru amacı, hukuki sebep, aktarım alıcıları, saklama süresi ve ilgili kişi başvuru kanalı etkinliğin gerçek işleyişine göre açıklanmalıdır.</p><p>Bu formda takım adı ile iki yarışmacının ad soyad, cinsiyet, e-posta, telefon, doğum tarihi, öğrenim durumu ve yemek tercihi bilgileri alınır. Bilgiler münazara etkinliğine başvurunun alınması ve organizasyonun yürütülmesi amacıyla kullanılır. Erişim, yetkili organizasyon yöneticileriyle sınırlandırılır.</p><p>Başvuruyu göndermeden önce etkinliğin düzenleyicisinden tamamlanmış aydınlatma metnini isteyebilir, veri sorumlusu ve başvuru haklarını bu metinden öğrenebilirsiniz.</p><p class="privacy-placeholder">Yayından önce doldurulacak: veri sorumlusu ve iletişim bilgisi · işleme hukuki sebebi · veri aktarımı · saklama süresi · başvuru yöntemi.</p></div>
+      <div class="privacy-copy"><p><strong>Bu metin yayına alınmadan önce etkinlik düzenleyicisinin gerçek iletişim ve saklama bilgileriyle tamamlanmalıdır.</strong> Veri sorumlusunun unvanı, başvuru amacı, hukuki sebep, aktarım alıcıları, saklama süresi ve ilgili kişi başvuru kanalı etkinliğin gerçek işleyişine göre açıklanmalıdır.</p><p>Bu formda takım adı ile iki yarışmacının ad soyad, e-posta, telefon, okul/üniversite, bölüm, sınıf ve beyan edilen beslenme tercihi veya yemek hassasiyeti bilgileri alınır. Başvuru bilgileri Turkticaret hosting üzerindeki MySQL veritabanında tutulur ve münazara etkinliğine başvurunun alınması ile organizasyonun yürütülmesi amacıyla kullanılır. Erişim, yetkili organizasyon yöneticileriyle sınırlandırılır.</p><p>Kayıt onayı ve etkinlik tarihi/organizasyon duyurularını e-posta ile iletmek için e-posta adresleri Resend e-posta hizmetiyle paylaşılır. Resend, e-posta ve hesap verilerini ABD'de sakladığını belirtir. Toplu duyuru listesine yalnızca bildirimleri kabul eden yarışmacılar eklenir; duyuru e-postalarındaki bağlantıyla sonraki toplu duyurulardan çıkılabilir.</p><p>Başvuruyu göndermeden önce etkinliğin düzenleyicisinden tamamlanmış aydınlatma metnini isteyebilir, veri sorumlusu ve başvuru haklarını bu metinden öğrenebilirsiniz.</p><p class="privacy-placeholder">Yayından önce doldurulacak: veri sorumlusu ve iletişim bilgisi · işleme hukuki sebebi · aktarım koşulları · saklama süresi · başvuru yöntemi.</p></div>
       <div class="privacy-dialog-actions"><button class="submit-button" id="privacy-read-confirm" type="button"><span>Okudum, onay kutusuna dön</span><span aria-hidden="true">↗</span></button></div>
     </dialog>
     <dialog id="food-disclaimer-dialog" class="dialog privacy-dialog" aria-labelledby="food-disclaimer-title">
@@ -113,6 +131,6 @@
       <div class="privacy-copy"><p>Alerjiniz veya gıda intoleransınız varsa yemekleri tüketmeden önce organizasyona bildiriniz ve içeriklerini kontrol ediniz. Yemeklerde alerjen bulunabilir; özel beslenme ihtiyaçlarının karşılanacağı garanti edilemez. Organizasyon, yemek kaynaklı alerjik reaksiyonlar için sorumluluk kabul etmez.</p></div>
       <div class="privacy-dialog-actions"><button class="submit-button" id="food-disclaimer-read-confirm" type="button"><span>Okudum, onay kutusuna dön</span><span aria-hidden="true">↗</span></button></div>
     </dialog>
-    <script type="module" src="/app.js"></script>
+    <script type="module" src="/app.js?v=3"></script>
   </body>
 </html>

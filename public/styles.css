@@ -141,3 +141,22 @@ body.admin-route .hero,body.admin-route .registration-layout,body.admin-route .p
 body.admin-route main{min-height:calc(100vh - 128px)}
 body.admin-route .admin-panel{display:block;padding-top:38px}
 @media(max-width:650px){body.admin-route main{min-height:calc(100vh - 88px)}body.admin-route .admin-panel{padding-top:28px}}
+.email-announcements{margin:28px 0 34px;padding:24px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.email-announcements h3{font:600 22px/1.2 var(--serif);margin:10px 0 8px}
+.email-status{font-size:10px;color:#72746c;margin:0 0 18px}
+.announcement-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;max-width:780px}
+.announcement-form .field{min-width:0}
+.announcement-form .field:last-of-type{grid-column:1/-1}
+.announcement-form textarea{width:100%;min-height:118px;padding:12px 14px;border:1px solid #e2ded5;border-bottom-color:#c9c3b8;border-radius:8px;background:#fbfaf6;color:var(--ink);font:400 12px/1.6 var(--sans);resize:vertical}
+.announcement-form textarea:focus{outline:0;border-color:#c68275;box-shadow:0 0 0 3px #c23b2a12;background:#fffefa}
+.announcement-form .submit-button{grid-column:1/-1;justify-self:start}
+@media(max-width:650px){.announcement-form{grid-template-columns:1fr}.announcement-form .field:last-of-type,.announcement-form .submit-button{grid-column:auto}.announcement-form .submit-button{width:100%}}
+.fee-note{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:14px 0 16px;padding:12px 14px;border:1px solid #e7e5dd;border-left:2px solid var(--red);background:#fffefa}
+.fee-note span{font:700 10px var(--sans);color:var(--ink);white-space:nowrap}
+.fee-note p{margin:0;color:var(--muted);font-size:10px;line-height:1.6}
+.participant-fields .field textarea,.field textarea{width:100%;min-height:76px;padding:10px 12px;border:1px solid #e2ded5;border-bottom-color:#c9c3b8;border-radius:8px;background:#fbfaf6;color:var(--ink);font:400 11px/1.6 var(--sans);resize:vertical;transition:border-color .18s,box-shadow .18s,background .18s}
+.participant-fields .field textarea{min-height:84px;padding:9px}
+.field textarea::placeholder{color:#a1998e;font:italic 11px var(--sans);opacity:1}
+.field textarea:focus{outline:0;border-color:#c68275;border-bottom-color:var(--red);background:#fffefa;box-shadow:0 0 0 3px #c23b2a12}
+.field textarea:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:520px){.fee-note{align-items:flex-start;flex-direction:column;gap:4px}}
