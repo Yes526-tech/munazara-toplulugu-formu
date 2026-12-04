@@ -70,6 +70,33 @@ function startAdminSession(): void
     session_start();
 }
 
+function adminLoginRateLimited(bool $recordFailure = false, bool $clear = false): bool
+{
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $path = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'munazara-login-' . hash('sha256', __DIR__ . '|' . $ip) . '.json';
+    $handle = @fopen($path, 'c+');
+    if (!$handle) return false;
+    try {
+        if (!flock($handle, LOCK_EX)) return false;
+        rewind($handle);
+        $state = json_decode(stream_get_contents($handle) ?: '', true);
+        if (!is_array($state) || (int)($state['window'] ?? 0) < time() - 900) $state = ['window' => time(), 'failures' => 0, 'lockedUntil' => 0];
+        if ($clear) $state = ['window' => time(), 'failures' => 0, 'lockedUntil' => 0];
+        elseif ($recordFailure && (int)$state['lockedUntil'] <= time()) {
+            $state['failures'] = (int)$state['failures'] + 1;
+            if ($state['failures'] >= 8) $state['lockedUntil'] = time() + 900;
+        }
+        rewind($handle);
+        ftruncate($handle, 0);
+        fwrite($handle, json_encode($state));
+        fflush($handle);
+        flock($handle, LOCK_UN);
+        return (int)$state['lockedUntil'] > time();
+    } finally {
+        fclose($handle);
+    }
+}
+
 function requireAdmin(): void
 {
     startAdminSession();
@@ -208,14 +235,16 @@ function sendRegistrationConfirmation(string $teamName, array $participants): ar
         $message = 'Merhaba ' . $person['fullName'] . ",\n\n" . $teamName . ' takımının iki yarışmacılı başvurusu başarıyla kaydedildi. Yarışma tarihi, saati ve organizasyonla ilgili bilgilendirmeler bu e-posta adresine gönderilecektir.' . "\n\nSelçuk Üniversitesi Münazara Topluluğu";
         $emails[] = [
             'from' => $config['EMAIL_FROM'], 'to' => [$person['email']],
-            'reply_to' => $config['EMAIL_REPLY_TO'] ?? null,
             'subject' => 'Münazara Topluluğu takım başvurunuz alındı',
             'html' => '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#262720;line-height:1.7"><p>Merhaba ' . html($person['fullName']) . ',</p><h1 style="font-size:24px">Başvurunuz alındı</h1><p><strong>' . html($teamName) . '</strong> takımının iki yarışmacılı başvurusu başarıyla kaydedildi.</p><p>Yarışma tarihi, saati ve organizasyonla ilgili bilgilendirmeler bu e-posta adresine gönderilecektir.</p><p>Selçuk Üniversitesi Münazara Topluluğu</p></div>',
             'text' => $message,
         ];
+        if (!empty($config['EMAIL_REPLY_TO'])) $emails[array_key_last($emails)]['reply_to'] = $config['EMAIL_REPLY_TO'];
     }
     $result = resendRequest('/emails/batch', $emails);
-    return ['sent' => count($result['data'] ?? $emails), 'configured' => true];
+    $sent = $result['data'] ?? null;
+    if (!is_array($sent) || count($sent) !== count($emails)) throw new RuntimeException('Resend did not confirm all registration messages.');
+    return ['sent' => count($sent), 'configured' => true];
 }
 
 function publicDraw(?array $row): ?array
@@ -375,6 +404,28 @@ function handleAnnouncement(): never
     }
 }
 
+function handleTestEmail(): never
+{
+    if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
+    if (!emailSenderReady()) respond(['error' => 'Gönderici e-posta ve Resend API anahtarı yapılandırılmamış.'], 503);
+    $email = strtolower(trim((string)(requestBody()['email'] ?? '')));
+    if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) respond(['error' => 'Geçerli bir e-posta adresi girin.'], 400);
+    try {
+        $result = resendRequest('/emails', [
+            'from' => $config['EMAIL_FROM'],
+            'to' => [$email],
+            'subject' => 'Münazara Topluluğu e-posta gönderim testi',
+            'html' => '<p>Bu, Selçuk Üniversitesi Münazara Topluluğu başvuru sistemi için deneme e-postasıdır.</p>',
+            'text' => 'Bu, Selçuk Üniversitesi Münazara Topluluğu başvuru sistemi için deneme e-postasıdır.',
+        ]);
+        if (empty($result['id'])) throw new RuntimeException('Resend did not return a message ID.');
+        respond(['ok' => true, 'id' => $result['id'] ?? 'başarılı']);
+    } catch (Throwable $error) {
+        error_log('Test email failed: ' . $error->getMessage());
+        respond(['error' => 'Deneme e-postası gönderilemedi. Resend anahtarını ve gönderici adresinin doğrulandığını kontrol edin.'], 502);
+    }
+}
+
 function handleDraw(): never
 {
     if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
@@ -438,13 +489,16 @@ try {
     if ($path === '/api/register' && $method === 'POST') handleRegister();
     if ($path === '/api/admin/login' && $method === 'POST') {
         if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
+        if (adminLoginRateLimited()) respond(['error' => 'Çok fazla başarısız giriş denemesi. 15 dakika sonra yeniden deneyin.'], 429);
         $email = strtolower(trim((string)(requestBody()['email'] ?? '')));
         $body = json_decode(file_get_contents('php://input') ?: '', true);
         if (!is_array($body)) $body = [];
         $password = (string)($body['password'] ?? '');
         if (!hash_equals(strtolower(trim((string)($config['ADMIN_EMAIL'] ?? ''))), $email) || !password_verify($password, (string)($config['ADMIN_PASSWORD_HASH'] ?? ''))) {
+            adminLoginRateLimited(true);
             respond(['error' => 'E-posta veya şifre hatalı.'], 401);
         }
+        adminLoginRateLimited(false, true);
         startAdminSession();
         session_regenerate_id(true);
         $_SESSION['admin'] = true;
@@ -465,9 +519,10 @@ try {
     if (str_starts_with($path, '/api/admin/')) {
         requireAdmin();
         if ($path === '/api/admin/entries' && $method === 'GET') {
-            $entries = db()->query('SELECT r.id, r.team_id AS teamId, r.full_name AS fullName, t.name AS teamName, r.participant_number AS participantNumber, r.email, r.phone, r.school, r.department, r.class_level AS classLevel, r.meal_preference AS mealPreference, r.food_needs_details AS foodNeedsDetails, DATE_FORMAT(r.created_at, "%Y-%m-%d %H:%i:%s") AS createdAt FROM registrations r JOIN teams t ON t.id = r.team_id ORDER BY t.name, r.participant_number')->fetchAll();
+            $entries = db()->query('SELECT t.id AS teamId, t.name AS teamName, COUNT(r.id) AS participantCount, DATE_FORMAT(MIN(r.created_at), "%Y-%m-%d %H:%i:%s") AS createdAt FROM teams t LEFT JOIN registrations r ON r.team_id = t.id GROUP BY t.id, t.name ORDER BY t.name')->fetchAll();
             respond(['entries' => $entries, 'emailConfigured' => emailReady()]);
         }
+        if ($path === '/api/admin/test-email' && $method === 'POST') handleTestEmail();
         if ($path === '/api/admin/announcements' && $method === 'POST') handleAnnouncement();
         if ($path === '/api/admin/draw' && $method === 'POST') handleDraw();
         if ($method === 'DELETE' && preg_match('#^/api/admin/teams/(\d+)$#', $path, $match)) handleDeleteTeam((int)$match[1]);

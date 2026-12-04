@@ -179,6 +179,20 @@ async function loadAdminEntries() {
     } else showAlert(error.message);
   }
 }
+$("#test-email-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const testForm = event.currentTarget;
+  const button = $("#test-email-submit");
+  const status = $("#test-email-status");
+  button.disabled = true;
+  status.textContent = "Gönderiliyor…";
+  try {
+    const result = await api("/api/admin/test-email", { method: "POST", body: JSON.stringify({ email: testForm.elements.email.value }) });
+    status.textContent = `Deneme e-postası gönderildi. İleti kimliği: ${result.id}`;
+  } catch (error) { status.textContent = error.message; }
+  finally { button.disabled = false; }
+});
+
 $("#announcement-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -219,13 +233,12 @@ function renderAdminEntries() {
   const registered = registrationStats?.people || 0;
   const roundText = currentDraw ? `${currentDraw.assignments.length} müsabaka` : "Her müsabakada 4 takım";
   $("#admin-summary").innerHTML = `<span><strong>${registered}</strong> yarışmacı</span><span><strong>${fullTeams}</strong> tamamlanmış takım</span><span><strong>${roundText}</strong></span>`;
-  if (!adminEntries.length) { body.innerHTML = '<tr><td class="empty-row" colspan="5">Henüz başvuru yok.</td></tr>'; return; }
+  if (!adminEntries.length) { body.innerHTML = '<tr><td class="empty-row" colspan="4">Henüz başvuru yok.</td></tr>'; return; }
   body.innerHTML = adminEntries.map((entry) => `<tr>
-    <td><strong>${escapeHTML(entry.fullName)}</strong><div class="table-sub">Yarışmacı ${entry.participantNumber}</div></td>
-    <td><strong>${escapeHTML(entry.teamName)}</strong><div class="table-sub">Yarışmacı ${entry.participantNumber}</div></td>
-    <td>${escapeHTML(entry.email)}<div class="table-sub">${escapeHTML(entry.phone)}</div></td>
-    <td><strong>${escapeHTML(entry.school)}</strong><div class="table-sub">${escapeHTML(entry.department)} · ${escapeHTML(classNames[entry.classLevel] || entry.classLevel)}</div><div class="table-sub">${escapeHTML({ standart: "Standart", vejetaryen: "Vejetaryen", vegan: "Veganım" }[entry.mealPreference] || entry.mealPreference || "")}${entry.foodNeedsDetails ? ` · Not: ${escapeHTML(entry.foodNeedsDetails)}` : ""}</div></td>
-    <td>${entry.participantNumber === 1 ? `<button class="delete-entry" type="button" data-delete-team="${Number(entry.teamId)}" aria-label="${escapeHTML(entry.teamName)} takımının iki kaydını sil" ${currentDraw ? "disabled" : ""}>Takımı sil</button>` : ""}</td>
+    <td><strong>${escapeHTML(entry.teamName)}</strong></td>
+    <td>${Number(entry.participantCount)} / 2</td>
+    <td>${escapeHTML(entry.createdAt)}</td>
+    <td><button class="delete-entry" type="button" data-delete-team="${Number(entry.teamId)}" aria-label="${escapeHTML(entry.teamName)} takımını sil" ${currentDraw ? "disabled" : ""}>Takımı sil</button></td>
   </tr>`).join("");
   body.querySelectorAll("[data-delete-team]").forEach((button) => button.addEventListener("click", async () => {
     const entry = adminEntries.find((item) => item.teamId === Number(button.dataset.deleteTeam));
@@ -262,9 +275,8 @@ function renderDrawConsole() {
 }
 
 $("#export-csv").addEventListener("click", () => {
-  const columns = ["Takım", "Kişi Sırası", "Ad Soyad", "E-posta", "Telefon", "Okul / Üniversite", "Bölüm", "Sınıf", "Yemek tercihi", "Yemek hassasiyeti / özel beslenme notu", "Kayıt Zamanı"];
-  const mealNames = { standart: "Standart", vejetaryen: "Vejetaryen", vegan: "Veganım" };
-  const rows = adminEntries.map((entry) => [entry.teamName, entry.participantNumber, entry.fullName, entry.email, entry.phone, entry.school, entry.department, classNames[entry.classLevel] || entry.classLevel, mealNames[entry.mealPreference] || entry.mealPreference, entry.foodNeedsDetails, entry.createdAt]);
+  const columns = ["Takım adı", "Yarışmacı sayısı", "Kayıt zamanı"];
+  const rows = adminEntries.map((entry) => [entry.teamName, entry.participantCount, entry.createdAt]);
   const safe = (value) => { let text = String(value ?? "").replace(/[\r\n]+/g, " "); if (/^[=+@-]/.test(text)) text = `'${text}`; return `"${text.replaceAll('"', '""')}"`; };
   const csv = [columns, ...rows].map((row) => row.map(safe).join(",")).join("\r\n");
   const link = document.createElement("a");

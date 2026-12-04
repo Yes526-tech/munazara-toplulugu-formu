@@ -4,6 +4,10 @@ Options -Indexes
   RewriteEngine On
   RewriteBase /
 
+  # Use the installed trusted TLS certificate for every request.
+  RewriteCond %{HTTPS} !=on
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
   # Keep real files and directories available as-is.
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
