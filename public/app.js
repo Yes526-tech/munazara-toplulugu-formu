@@ -91,8 +91,17 @@ form.addEventListener("change", () => { formAlert.hidden = true; updateSubmitSta
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   formAlert.hidden = true;
-  if (activeParticipantStep === 1) { moveToParticipantStep(2); return; }
-  if (!form.reportValidity()) return;
+  const invalidControl = [...form.querySelectorAll("input, select")].find((control) => !control.disabled && !control.checkValidity());
+  if (invalidControl) {
+    const invalidStep = participantSteps.findIndex((panel) => panel.contains(invalidControl));
+    if (invalidStep >= 0 && activeParticipantStep !== invalidStep + 1) setParticipantStep(invalidStep + 1);
+    invalidControl.reportValidity();
+    return;
+  }
+  if (!privacyCheckbox.checked || !foodDisclaimerCheckbox.checked) {
+    showAlert("Göndermek için KVKK ve yemek/alerji bilgilendirmelerini okuyup onaylayın.");
+    return;
+  }
   const values = Object.fromEntries(new FormData(form).entries());
   const participants = [1, 2].map((number) => ({
     fullName: values[`p${number}FullName`],
@@ -235,13 +244,13 @@ $("#privacy-read-confirm").addEventListener("click", () => {
   privacyCheckbox.disabled = false;
   privacyDialog.close();
   updateSubmitState();
-  if (!participantSteps[1].hidden) privacyCheckbox.focus();
+  privacyCheckbox.focus();
 });
 $("#food-disclaimer-read-confirm").addEventListener("click", () => {
   foodDisclaimerCheckbox.disabled = false;
   foodDisclaimerDialog.close();
   updateSubmitState();
-  if (!participantSteps[1].hidden) foodDisclaimerCheckbox.focus();
+  foodDisclaimerCheckbox.focus();
 });
 if (adminRoute) {
   document.body.classList.add("admin-route");
