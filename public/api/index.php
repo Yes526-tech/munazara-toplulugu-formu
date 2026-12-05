@@ -221,7 +221,7 @@ function validateRegistration(array $body): array|string
         if (mbLen($school) < 2 || mbLen($school) > 160) return 'İki yarışmacının okul/üniversite bilgisini de kontrol edin.';
         if (mbLen($department) < 2 || mbLen($department) > 160) return 'İki yarışmacının bölüm bilgisini de kontrol edin.';
         if (!in_array($classLevel, $allowedClassLevels, true)) return 'İki yarışmacının sınıf bilgisini de seçin.';
-        if (!in_array($mealPreference, ['standart', 'vejetaryen', 'vegan'], true)) return 'Yemek tercihinizi seçin.';
+        if (!in_array($mealPreference, ['standart', 'vejetaryen'], true)) return 'Yemek tercihinizi seçin.';
         if (mbLen($foodNeedsDetails) > 1000) return 'Yemek hassasiyeti veya özel beslenme notu en fazla 1000 karakter olabilir.';
         $participants[] = [
             'fullName' => $fullName, 'email' => $email, 'phone' => $phone,

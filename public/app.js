@@ -280,13 +280,16 @@ $("#announcement-form").addEventListener("submit", async (event) => {
 function renderAdminEntries() {
   const body = $("#admin-entries");
   const statusLabels = { pending: "Onay bekliyor", approved: "Onaylandı", rejected: "Reddedildi" };
-  const mealLabels = { vegan: "Vegan", vejetaryen: "Vejetaryen", standart: "Standart" };
+  const formMealOptions = [...document.querySelectorAll('input[name="p1MealPreference"]')].map((input) => ({
+    key: input.value,
+    label: input.closest(".meal-option")?.querySelector("strong")?.textContent.trim() || input.value,
+  }));
   const summaryCards = [
     ["Toplam takım", adminOverview.totalTeams], ["Yarışmacı", adminOverview.participants],
     ["Onay bekliyor", adminOverview.pendingTeams], ["Onaylandı", adminOverview.approvedTeams], ["Reddedildi", adminOverview.rejectedTeams],
   ];
   $("#admin-summary").innerHTML = summaryCards.map(([label, count]) => `<article class="overview-card"><span>${label}</span><strong>${Number(count) || 0}</strong></article>`).join("");
-  $("#meal-summary").innerHTML = Object.entries(mealLabels).map(([key, label]) => `<article class="meal-summary-card meal-${key}"><span>${label}</span><strong>${Number(mealCounts[key]) || 0}</strong><small>yarışmacı</small></article>`).join("");
+  $("#meal-summary").innerHTML = formMealOptions.map(({ key, label }) => `<article class="meal-summary-card meal-${escapeHTML(key)}"><span>${escapeHTML(label)}</span><strong>${Number(mealCounts[key]) || 0}</strong><small>yarışmacı</small></article>`).join("");
   if (!adminEntries.length) { body.innerHTML = '<tr><td class="empty-row" colspan="5">Henüz başvuru yok.</td></tr>'; return; }
   body.innerHTML = adminEntries.map((entry) => `<tr>
     <td><button class="team-details-trigger" type="button" data-team-details="${escapeHTML(entry.teamId)}"><strong>${escapeHTML(entry.teamName)}</strong><small>Form bilgilerini aç</small></button></td>
