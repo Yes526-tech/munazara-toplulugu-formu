@@ -121,7 +121,9 @@ body .form-alert[hidden],body .success-panel[hidden],body .admin-panel[hidden]{d
 .participant-fields .meal-option{min-height:43px;padding:7px 5px;gap:5px}
 .participant-fields .meal-option strong{font-size:8px}
 .participant-fields .meal-radio{width:11px;height:11px}
-.form-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}
+.form-bottom{display:grid;grid-template-columns:1fr;gap:12px;margin-top:18px}
+.form-bottom .form-alert{margin:0}
+.form-bottom .submit-button{justify-self:start}
 .form-bottom .submit-button{margin:0}
 .privacy-check{margin-top:18px}
 .submit-button:disabled{opacity:.48;cursor:not-allowed}

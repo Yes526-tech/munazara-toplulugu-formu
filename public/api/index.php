@@ -381,13 +381,13 @@ function handleRegister(): never
         $teamCheck->execute([$value['normalizedName']]);
         if ($teamCheck->fetch()) {
             $pdo->rollBack();
-            respond(['error' => 'Bu takım adı daha önce kullanılmış. Farklı bir takım adı seçin.'], 409);
+            respond(['error' => 'Aynı takım ismiyle başvuru yapılamaz. Lütfen farklı bir takım adı seçin.'], 409);
         }
         $emailCheck = $pdo->prepare('SELECT email FROM registrations WHERE email = ? OR email = ? LIMIT 1');
         $emailCheck->execute([$value['participants'][0]['email'], $value['participants'][1]['email']]);
         if ($emailCheck->fetch()) {
             $pdo->rollBack();
-            respond(['error' => 'Bu e-posta adresiyle daha önce kayıt yapılmış.'], 409);
+            respond(['error' => 'Bu e-posta adresiyle daha önce kayıt yapılmış. Her yarışmacı için farklı ve kullanılmamış bir e-posta adresi girin.'], 409);
         }
         $insertTeam = $pdo->prepare('INSERT INTO teams (name, normalized_name) VALUES (?, ?)');
         $insertTeam->execute([$value['teamName'], $value['normalizedName']]);
