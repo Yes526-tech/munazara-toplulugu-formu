@@ -7,15 +7,17 @@
     <meta name="description" content="Konya İç Ligi Münazara Turnuvası takım başvuru formu." />
     <title>Konya İç Ligi Münazara Turnuvası Formu</title>
     <link rel="icon" href="../favicon.svg?v=3" type="image/svg+xml" />
-    <link rel="stylesheet" href="../styles.css?v=13" />
+    <link rel="stylesheet" href="../styles.css?v=15" />
   </head>
   <body>
     <div class="page-shell">
       <header class="topbar">
-        <a class="brand-logos" href="../" aria-label="Ana sayfaya dön">
-          <img class="nav-club-logo" src="../assets/munazara-toplulugu.jpeg" alt="Münazara Topluluğu logosu" />
-        </a>
-        <a class="admin-open" id="admin-open" href="/yonetici"><span class="lock-icon" aria-hidden="true">⌑</span> Yönetici girişi</a>
+        <div class="topbar-start">
+          <a class="admin-open" id="admin-open" href="../"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5-7 7 7 7M8 12h12"/></svg> Ana sayfa</a>
+          <a class="brand-logos" href="../" aria-label="Selçuk Üniversitesi Münazara Topluluğu ana sayfası">
+            <img class="nav-club-logo" src="../assets/munazara-toplulugu.jpeg" alt="Münazara Topluluğu logosu" />
+          </a>
+        </div>
       </header>
 
       <main id="top">
@@ -39,7 +41,7 @@
             </div>
             <div class="form-alert" id="form-alert" role="alert" hidden></div>
             <div class="success-panel" id="success-panel" role="status" hidden>
-              <span class="success-check">✓</span><div><strong>Takım başvurunuz alındı.</strong><p>İki yarışmacının bilgileri aynı başvuruda kaydedildi.</p></div>
+              <span class="success-check" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span><div><strong>Takım başvurunuz alındı.</strong><p>İki yarışmacının bilgileri aynı başvuruda kaydedildi.</p></div>
             </div>
             <form id="registration-form" novalidate>
               <div class="field-grid">
@@ -80,7 +82,7 @@
                   <label class="privacy-check"><input id="p2-email-updates-accepted" type="checkbox" name="p2EmailUpdatesAccepted" required /><span class="checkmark"></span><span>Etkinlik tarihi ve organizasyon duyurularının e-posta adresime gönderilmesini kabul ediyorum. <i>*</i></span></label>
                 </div></fieldset>
               </div>
-              <div class="form-bottom"><button class="submit-button" id="submit-button" type="submit" disabled><span>Takım başvurusunu gönder</span><span aria-hidden="true">↗</span></button></div>
+              <div class="form-bottom"><button class="submit-button" id="submit-button" type="submit" disabled><span>Takım başvurusunu gönder</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></button></div>
             </form>
           </div>
         </section>
@@ -90,13 +92,13 @@
           <div class="section-kicker"><span>YÖNETİM</span> GÜVENLİ GİRİŞ</div>
           <h1 id="admin-login-title">Yönetici girişi</h1>
           <p class="dialog-copy">Yönetici posta kutunuza tek kullanımlık giriş kodu gönderin. E-posta adresi bu ekranda gösterilmez.</p>
-          <button class="submit-button" id="request-admin-code" type="button"><span>Giriş kodu gönder</span><span aria-hidden="true">↗</span></button>
+          <button class="submit-button" id="request-admin-code" type="button"><span>Giriş kodu gönder</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></button>
           <p class="email-status" id="admin-code-status" role="status" aria-live="polite"></p>
-          <form id="admin-login-form" class="login-form"><label class="field" id="admin-code-field" hidden><span>6 haneli giriş kodu</span><input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" /></label><div class="form-alert" id="login-alert" role="alert" hidden></div><button class="submit-button" id="verify-admin-code" type="submit" hidden><span>Panele giriş yap</span><span aria-hidden="true">↗</span></button></form>
+          <form id="admin-login-form" class="login-form"><label class="field" id="admin-code-field" hidden><span>6 haneli giriş kodu</span><input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" /></label><div class="form-alert" id="login-alert" role="alert" hidden></div><button class="submit-button" id="verify-admin-code" type="submit" hidden><span>Panele giriş yap</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></button></form>
         </section>
 
         <section class="admin-panel" id="admin-panel" hidden aria-labelledby="admin-title">
-          <div class="admin-panel-head"><div><div class="section-kicker"><span>YÖNETİM</span> KAYITLAR VE KURA</div><h2 id="admin-title">Başvurular</h2></div><div class="admin-actions"><button class="outline-button" id="export-csv" type="button">CSV indir ↓</button><button class="text-button" id="admin-logout" type="button">Oturumu kapat</button></div></div>
+          <div class="admin-panel-head"><div><div class="section-kicker"><span>YÖNETİM</span> KAYITLAR VE KURA</div><h2 id="admin-title">Başvurular</h2></div><div class="admin-actions"><button class="outline-button" id="export-csv" type="button">CSV indir <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg></button><button class="text-button" id="admin-logout" type="button">Oturumu kapat</button></div></div>
           <div class="admin-summary" id="admin-summary"></div>
           <section class="email-announcements" aria-labelledby="email-announcements-title">
             <div class="section-kicker"><span>E-POSTA</span> YARIŞMACI BİLGİLENDİRMESİ</div>
@@ -113,7 +115,7 @@
               <label class="field"><span>Gönderim zamanı <small>(boş bırakılırsa hemen gönderilir)</small></span><input name="scheduledAt" type="datetime-local" /></label>
               <label class="field"><span>Bilgilendirme <i>*</i></span><textarea name="message" rows="5" minlength="10" maxlength="5000" required placeholder="Yarışmacılara iletilecek bilgiyi yazın."></textarea></label>
               <div class="form-alert" id="announcement-alert" role="alert" hidden></div>
-              <button class="submit-button" id="announcement-submit" type="submit"><span>Duyuruyu gönder</span><span aria-hidden="true">↗</span></button>
+              <button class="submit-button" id="announcement-submit" type="submit"><span>Duyuruyu gönder</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></button>
             </form>
           </section>
           <div class="draw-console" id="draw-console"></div>
@@ -121,24 +123,24 @@
           <div class="draw-results" id="draw-results" hidden></div>
         </section>
 
-        <section class="closing-band"><span class="closing-star">✳</span><p>İyi bir münazara, <em>iyi bir soruyla</em> başlar.</p><span class="closing-caption">SELÇUK ÜNİVERSİTESİ · MÜNAZARA TOPLULUĞU</span></section>
+        <section class="closing-band"><span class="closing-star" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 2.5 14.4 9.6 21.5 12l-7.1 2.4L12 21.5l-2.4-7.1L2.5 12l7.1-2.4L12 2.5Z"/></svg></span><p>İyi bir münazara, <em>iyi bir soruyla</em> başlar.</p><span class="closing-caption">SELÇUK ÜNİVERSİTESİ · MÜNAZARA TOPLULUĞU</span></section>
       </main>
 
       <footer class="footer"><a href="#privacy" id="footer-privacy">KVKK Aydınlatma Metni</a><span>Made by Ceylin Karabacak</span></footer>
     </div>
 
     <dialog id="privacy-dialog" class="dialog privacy-dialog" aria-labelledby="privacy-dialog-title">
-      <form method="dialog"><button class="dialog-close" aria-label="Kapat">×</button></form>
+      <form method="dialog"><button class="dialog-close" aria-label="Kapat"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
       <div class="section-kicker"><span>BİLGİLENDİRME</span> KİŞİSEL VERİLER</div><h2 id="privacy-dialog-title">KVKK Aydınlatma Metni</h2>
       <div class="privacy-copy"><p><strong>Bu metin yayına alınmadan önce etkinlik düzenleyicisinin gerçek iletişim ve saklama bilgileriyle tamamlanmalıdır.</strong> Veri sorumlusunun unvanı, başvuru amacı, hukuki sebep, aktarım alıcıları, saklama süresi ve ilgili kişi başvuru kanalı etkinliğin gerçek işleyişine göre açıklanmalıdır.</p><p>Bu formda takım adı ile iki yarışmacının ad soyad, e-posta, telefon, okul/üniversite, bölüm, sınıf ve beyan edilen beslenme tercihi veya yemek hassasiyeti bilgileri alınır. Başvuru bilgileri Turkticaret hosting üzerindeki MySQL veritabanında tutulur ve münazara etkinliğine başvurunun alınması ile organizasyonun yürütülmesi amacıyla kullanılır. Erişim, yetkili organizasyon yöneticileriyle sınırlandırılır.</p><p>Kayıt onayı ve etkinlik tarihi/organizasyon duyurularını e-posta ile iletmek için e-posta adresleri Resend e-posta hizmetiyle paylaşılır. Resend, e-posta ve hesap verilerini ABD'de sakladığını belirtir. Toplu duyuru listesine yalnızca bildirimleri kabul eden yarışmacılar eklenir; duyuru e-postalarındaki bağlantıyla sonraki toplu duyurulardan çıkılabilir. Ana sayfadaki destek formunda paylaşılan ad, e-posta ve mesaj, başvuru sorunlarına yanıt vermek amacıyla yönetici posta kutusuna Resend üzerinden iletilir.</p><p>Başvuruyu göndermeden önce etkinliğin düzenleyicisinden tamamlanmış aydınlatma metnini isteyebilir, veri sorumlusu ve başvuru haklarını bu metinden öğrenebilirsiniz.</p><p class="privacy-placeholder">Yayından önce doldurulacak: veri sorumlusu ve iletişim bilgisi · işleme hukuki sebebi · aktarım koşulları · saklama süresi · başvuru yöntemi.</p></div>
-      <div class="privacy-dialog-actions"><button class="submit-button" id="privacy-read-confirm" type="button"><span>Okudum, onay kutusuna dön</span><span aria-hidden="true">↗</span></button></div>
+      <div class="privacy-dialog-actions"><button class="submit-button" id="privacy-read-confirm" type="button"><span>Okudum, onay kutusuna dön</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></button></div>
     </dialog>
     <dialog id="food-disclaimer-dialog" class="dialog privacy-dialog" aria-labelledby="food-disclaimer-title">
-      <form method="dialog"><button class="dialog-close" aria-label="Kapat">×</button></form>
+      <form method="dialog"><button class="dialog-close" aria-label="Kapat"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
       <div class="section-kicker"><span>BİLGİLENDİRME</span> YEMEK VE ALERJİLER</div><h2 id="food-disclaimer-title">Yemek ve alerji bilgilendirmesi</h2>
       <div class="privacy-copy"><p>Alerjiniz veya gıda intoleransınız varsa yemekleri tüketmeden önce organizasyona bildiriniz ve içeriklerini kontrol ediniz. Yemeklerde alerjen bulunabilir; özel beslenme ihtiyaçlarının karşılanacağı garanti edilemez. Organizasyon, yemek kaynaklı alerjik reaksiyonlar için sorumluluk kabul etmez.</p></div>
-      <div class="privacy-dialog-actions"><button class="submit-button" id="food-disclaimer-read-confirm" type="button"><span>Okudum, onay kutusuna dön</span><span aria-hidden="true">↗</span></button></div>
+      <div class="privacy-dialog-actions"><button class="submit-button" id="food-disclaimer-read-confirm" type="button"><span>Okudum, onay kutusuna dön</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></button></div>
     </dialog>
-    <script type="module" src="../app.js?v=8"></script>
+    <script type="module" src="../app.js?v=9"></script>
   </body>
 </html>

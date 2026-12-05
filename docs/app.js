@@ -295,7 +295,7 @@ function renderDrawConsole() {
       : complete < 4
         ? `Kura için en az 4 tamamlanmış takım gerekiyor. Şu an ${complete} takım kayıtlı.`
         : `${remainder} takım daha tamamlandığında kura açılır. Her müsabakada tam 4 takım bulunur.`;
-  consoleBox.innerHTML = `<div class="draw-callout"><div><strong>Adil kura sistemi</strong><p>${status}</p></div><button class="draw-button" id="draw-now" type="button" ${ready ? "" : "disabled"}>${registrationStats?.drawStatus === "drawing" ? "Kurayı tamamla" : "Kura çek"}<span aria-hidden="true">↗</span></button></div>`;
+  consoleBox.innerHTML = `<div class="draw-callout"><div><strong>Adil kura sistemi</strong><p>${status}</p></div><button class="draw-button" id="draw-now" type="button" ${ready ? "" : "disabled"}>${registrationStats?.drawStatus === "drawing" ? "Kurayı tamamla" : "Kura çek"}<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></button></div>`;
   $("#draw-now").addEventListener("click", async (event) => {
     if (!window.confirm(`${complete} takımı ${registrationStats.rounds} müsabakaya dağıtıp kayıtları kilitleyeceksiniz. Kura bir kez çekilir. Devam edilsin mi?`)) return;
     const button = event.currentTarget;
@@ -371,7 +371,7 @@ if (adminRoute) {
   document.body.classList.add("admin-route");
   const routeLink = $("#admin-open");
   routeLink.href = adminSubdomain ? "https://selcukmunazaratoplulugu.com.tr/" : "/";
-  routeLink.innerHTML = '<span aria-hidden="true">←</span> Ana sayfa';
+  routeLink.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5-7 7 7 7M8 12h12"/></svg> Ana sayfa';
   $(".brand-logos").href = routeLink.href;
   adminLogin.hidden = false;
   loadAdminEntries();
