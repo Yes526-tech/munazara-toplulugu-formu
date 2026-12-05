@@ -11,6 +11,8 @@ let currentDraw = null;
 let submissionInProgress = false;
 const adminSubdomain = location.hostname.toLowerCase() === "admin.selcukmunazaratoplulugu.com.tr";
 const adminRoute = adminSubdomain;
+const adminIdleTimeoutMs = 30 * 60 * 1000;
+let adminIdleTimer = 0;
 
 const $ = (selector) => document.querySelector(selector);
 const form = $("#registration-form");
@@ -32,6 +34,30 @@ async function api(path, options = {}) {
   return data;
 }
 function showAlert(message, target = formAlert) { target.textContent = message; target.hidden = false; }
+function clearAdminIdleTimer() {
+  window.clearTimeout(adminIdleTimer);
+  adminIdleTimer = 0;
+}
+function resetAdminIdleTimer() {
+  if (!adminRoute || !adminLogin || !adminLogin.hidden) return;
+  clearAdminIdleTimer();
+  adminIdleTimer = window.setTimeout(async () => {
+    try { await api("/api/admin/logout", { method: "POST", body: "{}" }); } catch {}
+    clearAdminIdleTimer();
+    $("#admin-panel").hidden = true;
+    adminEntries = [];
+    $("#admin-code-field").hidden = true;
+    $("#admin-code-field input").required = false;
+    $("#admin-code-field input").value = "";
+    $("#verify-admin-code").hidden = true;
+    $("#admin-code-status").textContent = "";
+    adminLogin.hidden = false;
+    showAlert("Güvenlik için oturum kapatıldı. Yeniden giriş kodu isteyin.", $("#login-alert"));
+  }, adminIdleTimeoutMs);
+}
+for (const activity of ["pointerdown", "keydown", "touchstart"]) {
+  window.addEventListener(activity, resetAdminIdleTimer, { passive: true });
+}
 
 function updateSubmitState() {
   if (!submitButton) return;
@@ -199,9 +225,11 @@ async function loadAdminEntries() {
     renderDrawResults(currentDraw, $("#draw-results"));
     adminLogin.hidden = true;
     $("#admin-panel").hidden = false;
+    resetAdminIdleTimer();
     $("#admin-panel").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (error) {
     if (error.message.includes("oturumu")) {
+      clearAdminIdleTimer();
       $("#admin-panel").hidden = true;
       adminLogin.hidden = false;
       showAlert("Oturumunuz sona erdi. Yeniden giriş yapın.", $("#login-alert"));
@@ -372,6 +400,7 @@ $("#export-csv").addEventListener("click", () => {
 $("#admin-logout").addEventListener("click", async () => {
   try { await api("/api/admin/logout", { method: "POST", body: "{}" }); }
   finally {
+    clearAdminIdleTimer();
     $("#admin-panel").hidden = true;
     adminEntries = [];
     if (adminRoute) {

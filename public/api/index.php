@@ -59,15 +59,36 @@ function startAdminSession(): void
     if (session_status() === PHP_SESSION_ACTIVE) return;
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
-    session_name('munazara_admin');
+    $secureCookie = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    if (isset($_COOKIE['munazara_admin'])) {
+        setcookie('munazara_admin', '', ['expires' => time() - 42000, 'path' => '/', 'secure' => $secureCookie, 'httponly' => true, 'samesite' => 'Strict']);
+    }
+    session_name('munazara_admin_v2');
     session_set_cookie_params([
-        'lifetime' => 8 * 60 * 60,
+        'lifetime' => 0,
         'path' => '/',
-        'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'),
+        'secure' => $secureCookie,
         'httponly' => true,
         'samesite' => 'Strict',
     ]);
     session_start();
+}
+
+function destroyAdminSession(): void
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) return;
+    $_SESSION = [];
+    if (ini_get('session.use_cookies')) {
+        $params = session_get_cookie_params();
+        setcookie(session_name(), '', [
+            'expires' => time() - 42000,
+            'path' => $params['path'] ?: '/',
+            'secure' => $params['secure'],
+            'httponly' => $params['httponly'],
+            'samesite' => $params['samesite'] ?: 'Strict',
+        ]);
+    }
+    session_destroy();
 }
 
 function isRateLimited(string $bucket, int $limit, int $windowSeconds): bool
@@ -157,10 +178,13 @@ function sendAdminLoginCode(): never
 function requireAdmin(): void
 {
     startAdminSession();
-    if (($_SESSION['admin'] ?? false) !== true || (int)($_SESSION['expires_at'] ?? 0) < time()) {
-        $_SESSION = [];
-        respond(['error' => 'Yönetici oturumu gerekli.'], 401);
+    $now = time();
+    $lastActivity = (int)($_SESSION['last_activity'] ?? 0);
+    if (($_SESSION['admin'] ?? false) !== true || (int)($_SESSION['expires_at'] ?? 0) < $now || $lastActivity < $now - 1800) {
+        destroyAdminSession();
+        respond(['error' => 'Yönetici oturumunun süresi doldu. E-posta koduyla yeniden giriş yapın.'], 401);
     }
+    $_SESSION['last_activity'] = $now;
 }
 
 function normalizeTeamName(string $name): string
@@ -571,17 +595,13 @@ try {
         unset($_SESSION['admin_code_hash'], $_SESSION['admin_code_expires'], $_SESSION['admin_code_attempts']);
         $_SESSION['admin'] = true;
         $_SESSION['expires_at'] = time() + 8 * 60 * 60;
+        $_SESSION['last_activity'] = time();
         respond(['ok' => true]);
     }
     if ($path === '/api/admin/logout' && $method === 'POST') {
         if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
         startAdminSession();
-        $_SESSION = [];
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(session_name(), '', ['expires' => time() - 42000, 'path' => $params['path'], 'secure' => $params['secure'], 'httponly' => true, 'samesite' => 'Strict']);
-        }
-        session_destroy();
+        destroyAdminSession();
         respond(['ok' => true]);
     }
     if (str_starts_with($path, '/api/admin/')) {
