@@ -6,3 +6,6 @@
 @media(max-width:600px){.launch-contact{margin-top:30px;padding:21px 17px}.contact-form{grid-template-columns:1fr;gap:12px}.contact-form .contact-message,.launch-contact-submit,.contact-status{grid-column:1}}
 .ui-icon{display:block;width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.instagram-arrow{display:grid;place-items:center;margin-left:auto;color:var(--red)}.instagram-arrow .ui-icon{width:22px;height:22px}
 .whatsapp-card{margin-top:12px;border-left-color:#27875b}.whatsapp-card:hover{border-color:#94c4a8}.whatsapp-card .instagram-icon{background:#eaf4ed;color:#27875b}
+.launch-year{width:fit-content;display:flex;align-items:center;gap:8px;margin:20px auto 0;padding:8px 12px;border:1px solid #e6ddd3;border-radius:999px;background:#fffefa;color:var(--red);font-size:9px;font-weight:700;letter-spacing:.12em}.launch-year .ui-icon{width:14px;height:14px}
+.launch-year+.launch-copy{margin-top:18px}
+@media(max-width:600px){.launch-year{margin-top:17px;padding:7px 10px;font-size:8px}.launch-year+.launch-copy{margin-top:16px}}
