@@ -157,7 +157,7 @@ form.addEventListener("submit", async (event) => {
     const result = await api("/api/register", { method: "POST", body: JSON.stringify(registration) });
     form.hidden = true;
     $("#success-panel p").textContent = result.emailNotifications?.sent === 2
-      ? "Teşekkür ederiz. En yakın zamanda sizi aramızda görmek isteriz. Turnuva tarihleri netleştiğinde e-posta ile bilgilendirileceksiniz."
+      ? "Başvurunuz alındı. Turnuva 12–13 Aralık 2026 tarihlerinde yapılacak. Kişi başı katılım ücreti ve ödeme bilgileri en geç 10.12.2026 tarihinde e-posta ile bildirilecek."
       : result.emailNotifications?.failed
         ? "Başvurunuz alındı; ancak bilgilendirme e-postaları gönderilemedi. Lütfen organizasyonla iletişime geçin."
         : "Başvurunuz alındı. E-posta bilgilendirmesi henüz etkin değil; organizasyonla iletişime geçin.";
