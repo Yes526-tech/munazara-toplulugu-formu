@@ -8,6 +8,8 @@ return [
 
     // Private destination for one-time administrator login codes.
     'ADMIN_EMAIL' => 'admin@example.com',
+    // Generate with PHP password_hash(); never store the plain password here.
+    'ADMIN_PASSWORD_HASH' => '',
     // Separate receiving mailbox for the public support form.
     'SUPPORT_EMAIL' => 'support@example.com',
 

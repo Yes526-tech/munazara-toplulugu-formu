@@ -177,11 +177,13 @@ $("#request-admin-code").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   const status = $("#admin-code-status");
   const alert = $("#login-alert");
+  const password = $("#admin-password");
   alert.hidden = true;
+  if (!password.value) { password.reportValidity(); return; }
   button.disabled = true;
   button.querySelector("span").textContent = "Kod gönderiliyor…";
   try {
-    const result = await api("/api/admin/request-code", { method: "POST", body: "{}" });
+    const result = await api("/api/admin/request-code", { method: "POST", body: JSON.stringify({ password: password.value }) });
     $("#admin-code-field").hidden = false;
     $("#admin-code-field input").required = true;
     $("#verify-admin-code").hidden = false;
@@ -191,6 +193,7 @@ $("#request-admin-code").addEventListener("click", async (event) => {
     alert.textContent = error.message;
     alert.hidden = false;
   } finally {
+    password.value = "";
     button.disabled = false;
     button.querySelector("span").textContent = "Giriş kodu gönder";
   }

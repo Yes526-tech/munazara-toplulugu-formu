@@ -87,7 +87,8 @@
         <section class="admin-login" id="admin-login" hidden aria-labelledby="admin-login-title">
           <div class="section-kicker"><span>YÖNETİM</span> GÜVENLİ GİRİŞ</div>
           <h1 id="admin-login-title">Yönetici girişi</h1>
-          <p class="dialog-copy">Yönetici posta kutunuza tek kullanımlık giriş kodu gönderin. E-posta adresi bu ekranda gösterilmez. Güvenlik için 30 dakika işlem yapılmadığında oturum otomatik kapanır.</p>
+          <p class="dialog-copy">Önce yönetici parolanızı doğrulayın. Ardından posta kutunuza tek kullanımlık giriş kodu gönderilir. E-posta adresi bu ekranda gösterilmez. Güvenlik için 30 dakika işlem yapılmadığında oturum otomatik kapanır.</p>
+          <label class="field admin-password-field" for="admin-password"><span>Yönetici parolası</span><input id="admin-password" name="adminPassword" type="password" autocomplete="current-password" required /></label>
           <button class="submit-button" id="request-admin-code" type="button"><span>Giriş kodu gönder</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></button>
           <p class="email-status" id="admin-code-status" role="status" aria-live="polite"></p>
           <form id="admin-login-form" class="login-form"><label class="field" id="admin-code-field" hidden><span>6 haneli giriş kodu</span><input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" /></label><div class="form-alert" id="login-alert" role="alert" hidden></div><button class="submit-button" id="verify-admin-code" type="submit" hidden><span>Panele giriş yap</span><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></button></form>
@@ -146,6 +147,6 @@
       <div class="delete-dialog-actions"><button class="outline-button" id="cancel-team-delete" type="button">Vazgeç</button><button class="submit-button" id="confirm-team-delete" type="button"><span>Takımı sil</span></button></div>
     </dialog>
     <div class="delete-team-toast" id="delete-team-success" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="/app.js?v=17"></script>
+    <script type="module" src="/app.js?v=18"></script>
   </body>
 </html>

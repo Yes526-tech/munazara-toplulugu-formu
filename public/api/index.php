@@ -152,6 +152,10 @@ function sendAdminLoginCode(): never
     global $config;
     if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
     if (isRateLimited('admin-code', 8, 900)) respond(['error' => 'Çok sık kod istendi. 15 dakika sonra yeniden deneyin.'], 429);
+    $body = requestBody();
+    $passwordHash = (string)($config['ADMIN_PASSWORD_HASH'] ?? '');
+    if ($passwordHash === '' || password_get_info($passwordHash)['algo'] === null) respond(['error' => 'Yönetici parolası sunucu ayarlarında yapılandırılmamış.'], 503);
+    if (!password_verify((string)($body['password'] ?? ''), $passwordHash)) respond(['error' => 'Yönetici parolası hatalı.'], 401);
     if (!emailSenderReady() || !filter_var((string)($config['ADMIN_EMAIL'] ?? ''), FILTER_VALIDATE_EMAIL)) respond(['error' => 'Yönetici e-posta gönderimi yapılandırılmamış.'], 503);
     $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
     try {

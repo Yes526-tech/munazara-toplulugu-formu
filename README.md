@@ -8,7 +8,7 @@ Gerekenler: PHP 8.1 veya üzeri, PDO MySQL, cURL, mbstring ve Apache/LiteSpeed `
 
 1. Hosting panelinden bir MySQL veritabanı ve veritabanı kullanıcısı oluşturup kullanıcıyı veritabanına yetkilendirin.
 2. İlk kurulumda `database/schema.mysql.sql` dosyasını aktarın. Mevcut kurulumdaki kayıtları koruyarak yeni okul/bölüm/sınıf ve beslenme alanlarını eklemek için `database/migrations/0004_registration_profile_fields.sql` dosyasını mevcut veritabanında bir kez çalıştırın.
-3. `app-config.example.php` dosyasını `app-config.php` adıyla kopyalayın; veritabanı bağlantısını ve özel `ADMIN_EMAIL` alıcı adresini düzenleyin. Yönetici giriş kodları bu adrese gider. `SUPPORT_EMAIL` ise ana sayfa destek formunun alıcı posta kutusudur. İki adres de arayüzde/API yanıtlarında gösterilmez.
+3. `app-config.example.php` dosyasını `app-config.php` adıyla kopyalayın; veritabanı bağlantısını, özel `ADMIN_EMAIL` alıcı adresini ve `ADMIN_PASSWORD_HASH` değerini düzenleyin. Yönetici önce parolasını doğrular, ardından giriş kodu bu adrese gider. Parola hash'ini `php -r 'echo password_hash("BURAYA_GECICI_OLARAK_YAZ", PASSWORD_DEFAULT), PHP_EOL;'` komutuyla oluşturun; gerçek parolayı terminal geçmişine yazmayın. `SUPPORT_EMAIL` ise ana sayfa destek formunun alıcı posta kutusudur. İki adres de arayüzde/API yanıtlarında gösterilmez.
 
 4. `app-config.php` dosyasını mümkünse web kök dizininin bir üstünde tutun. Web kökü içine koymanız gerekirse `.htaccess` doğrudan erişimi engeller.
 5. `public/` klasörünün **içeriğini** hosting'in web köküne (`public_html`, `httpdocs` veya panelde gösterilen dizin) yükleyin. `.htaccess` dahil tüm dosyaları aktarın. `admin.selcukmunazaratoplulugu.com.tr` panelini kullanacaksanız subdomain'i aynı web köküne yönlendirin.
