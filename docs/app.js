@@ -303,7 +303,7 @@ const teamDetailsDialog = $("#team-details-dialog");
 const teamDetailsContent = $("#team-details-content");
 const teamDetailsActions = $("#team-details-actions");
 const teamDetailsStatus = $("#team-details-status");
-function mealPreferenceLabel(value) { return ({ vegan: "Vegan", vejetaryen: "Vejetaryen", standart: "Standart" })[value] || "Belirtilmemiş"; }
+function mealPreferenceLabel(value) { return ({ vejetaryen: "Vejetaryen", standart: "Standart" })[value] || "Belirtilmemiş"; }
 function renderTeamDetails(data) {
   const { team, participants } = data;
   const statusLabels = { pending: "Onay bekliyor", approved: "Onaylandı", rejected: "Reddedildi" };
