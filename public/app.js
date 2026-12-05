@@ -273,34 +273,62 @@ function renderAdminEntries() {
     <td><button class="delete-entry" type="button" data-delete-team="${escapeHTML(entry.teamId)}" data-team-name="${escapeHTML(entry.teamName)}" aria-label="${escapeHTML(entry.teamName)} takımını sil" ${currentDraw ? "disabled" : ""}>Takımı sil</button></td>
   </tr>`).join("");
 }
-$("#admin-entries").addEventListener("click", async (event) => {
+const deleteTeamDialog = $("#delete-team-dialog");
+const deleteTeamError = $("#delete-team-error");
+const confirmTeamDeleteButton = $("#confirm-team-delete");
+let pendingTeamDeletion = null;
+let deleteToastTimer = 0;
+function showTeamDeletedToast() {
+  const toast = $("#delete-team-success");
+  toast.textContent = "Takım silindi.";
+  toast.hidden = false;
+  window.clearTimeout(deleteToastTimer);
+  deleteToastTimer = window.setTimeout(() => { toast.hidden = true; }, 3000);
+}
+function dismissTeamDeleteDialog() {
+  pendingTeamDeletion = null;
+  deleteTeamDialog.close();
+  confirmTeamDeleteButton.disabled = false;
+  confirmTeamDeleteButton.querySelector("span").textContent = "Takımı sil";
+}
+$("#cancel-team-delete").addEventListener("click", dismissTeamDeleteDialog);
+$("#close-team-delete").addEventListener("click", dismissTeamDeleteDialog);
+deleteTeamDialog.addEventListener("cancel", () => { pendingTeamDeletion = null; });
+$("#admin-entries").addEventListener("click", (event) => {
   const button = event.target instanceof Element ? event.target.closest("[data-delete-team]") : null;
   if (!button) return;
   const teamId = button.dataset.deleteTeam || "";
   const teamName = button.dataset.teamName || "Bu takım";
-  const success = $("#delete-team-success");
-  const failure = $("#delete-team-error");
   if (!/^\d+$/.test(teamId)) {
-    failure.textContent = "Takım numarası okunamadı. Sayfayı yenileyip tekrar deneyin.";
-    failure.hidden = false;
+    deleteTeamError.textContent = "Takım numarası okunamadı. Sayfayı yenileyip tekrar deneyin.";
+    deleteTeamError.hidden = false;
+    deleteTeamDialog.showModal();
     return;
   }
-  if (!window.confirm(`${teamName} takımının iki yarışmacı kaydını da silmek istiyor musunuz?`)) return;
-  success.hidden = true;
-  failure.hidden = true;
-  success.textContent = "Takım siliniyor…";
-  success.hidden = false;
-  button.disabled = true;
+  deleteTeamError.hidden = true;
+  deleteTeamError.textContent = "";
+  pendingTeamDeletion = { teamId, teamName };
+  $("#delete-team-dialog-copy").textContent = `${teamName} takımını ve iki yarışmacının kayıtlarını silmek istediğinize emin misiniz?`;
+  confirmTeamDeleteButton.disabled = false;
+  confirmTeamDeleteButton.querySelector("span").textContent = "Takımı sil";
+  deleteTeamDialog.showModal();
+});
+confirmTeamDeleteButton.addEventListener("click", async () => {
+  if (!pendingTeamDeletion) return;
+  deleteTeamError.hidden = true;
+  confirmTeamDeleteButton.disabled = true;
+  confirmTeamDeleteButton.querySelector("span").textContent = "Siliniyor…";
   try {
-    await api(`/api/admin/teams/${teamId}`, { method: "DELETE" });
+    await api(`/api/admin/teams/${pendingTeamDeletion.teamId}`, { method: "DELETE" });
+    dismissTeamDeleteDialog();
     await loadAdminEntries();
     await refreshPublicData();
-    success.textContent = "Takım ve yarışmacı kayıtları silindi.";
+    showTeamDeletedToast();
   } catch (error) {
-    success.hidden = true;
-    failure.textContent = error.message;
-    failure.hidden = false;
-    button.disabled = false;
+    deleteTeamError.textContent = error.message;
+    deleteTeamError.hidden = false;
+    confirmTeamDeleteButton.disabled = false;
+    confirmTeamDeleteButton.querySelector("span").textContent = "Tekrar dene";
   }
 });
 function renderDrawConsole() {
