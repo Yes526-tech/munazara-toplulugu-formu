@@ -7,7 +7,7 @@
     <meta name="description" content="Konya İç Ligi Münazara Turnuvası takım başvuru formu." />
     <title>Konya İç Ligi Münazara Turnuvası Formu</title>
     <link rel="icon" href="/favicon.svg?v=5" type="image/svg+xml" />
-    <link rel="stylesheet" href="/styles.css?v=20" />
+    <link rel="stylesheet" href="/styles.css?v=21" />
   </head>
   <body>
     <div class="page-shell">
@@ -96,7 +96,12 @@
 
         <section class="admin-panel" id="admin-panel" hidden aria-labelledby="admin-title">
           <div class="admin-panel-head"><div><div class="section-kicker"><span>YÖNETİM</span> KAYITLAR VE KURA</div><h2 id="admin-title">Başvurular</h2></div><div class="admin-actions"><button class="outline-button" id="export-csv" type="button">CSV indir <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 20h14"/></svg></button><button class="text-button" id="admin-logout" type="button">Oturumu kapat</button></div></div>
-          <div class="admin-summary" id="admin-summary"></div>
+          <section class="admin-overview" aria-labelledby="admin-overview-title">
+            <div class="overview-heading"><div class="section-kicker"><span>GENEL BAKIŞ</span> BAŞVURU DURUMU</div><h3 id="admin-overview-title">Katılım özeti</h3></div>
+            <div class="admin-summary" id="admin-summary"></div>
+            <h4 class="meal-summary-title">Beslenme tercihleri</h4>
+            <div class="meal-summary" id="meal-summary" aria-label="Beslenme tercihleri özeti"></div>
+          </section>
           <section class="email-announcements" aria-labelledby="email-announcements-title">
             <div class="section-kicker"><span>E-POSTA</span> YARIŞMACI BİLGİLENDİRMESİ</div>
             <h3 id="email-announcements-title">Tarih ve duyuru gönder</h3>
@@ -110,7 +115,7 @@
             </form>
           </section>
           <div class="draw-console" id="draw-console"></div>
-          <div class="table-wrap"><table><thead><tr><th>Takım adı</th><th>Yarışmacı sayısı</th><th>Kayıt zamanı</th><th></th></tr></thead><tbody id="admin-entries"></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Takım</th><th>Başvuru durumu</th><th>Yarışmacı</th><th>Kayıt zamanı</th><th></th></tr></thead><tbody id="admin-entries"></tbody></table></div>
           <div class="draw-results" id="draw-results" hidden></div>
         </section>
 
@@ -141,6 +146,14 @@
       <div class="delete-dialog-actions"><button class="outline-button" id="cancel-team-delete" type="button">Vazgeç</button><button class="submit-button" id="confirm-team-delete" type="button"><span>Takımı sil</span></button></div>
     </dialog>
     <div class="delete-team-toast" id="delete-team-success" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="/app.js?v=20"></script>
+    <dialog id="team-details-dialog" class="dialog team-details-dialog" aria-labelledby="team-details-title">
+      <button class="dialog-close" id="close-team-details" type="button" aria-label="Kapat"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <div class="section-kicker"><span>TAKIM KAYDI</span> YARIŞMACI BİLGİLERİ</div>
+      <h2 id="team-details-title">Takım ayrıntıları</h2>
+      <div id="team-details-content" class="team-details-content"></div>
+      <div id="team-details-status" class="team-details-status" role="status" aria-live="polite"></div>
+      <div id="team-details-actions" class="team-details-actions"></div>
+    </dialog>
+    <script type="module" src="/app.js?v=21"></script>
   </body>
 </html>

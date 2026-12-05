@@ -317,13 +317,13 @@ function sendRegistrationConfirmation(string $teamName, array $participants): ar
     if (!emailSenderReady()) return ['sent' => 0, 'configured' => false];
     $emails = [];
     foreach ($participants as $person) {
-        $message = 'Merhaba ' . $person['fullName'] . ",\n\n" . $teamName . " takımının başvurusu başarıyla kaydedildi.\n\nKonya İç Ligi Münazara Turnuvası 12–13 Aralık 2026 tarihlerinde yapılacaktır. Katılım ücreti ve ödeme bilgileri en geç 10.12.2026 tarihinde açıklanacaktır. Açıklanacak ücret kişi başı tutardır; ödeme son tarihi ayrıca bildirilecektir. Ödeme süresi içinde katılımı sürdüremeyen takımın yarışmadan çekilme hakkı vardır.\n\nSelçuk Üniversitesi Münazara Topluluğu";
+        $message = 'Merhaba ' . $person['fullName'] . ",\n\n" . $teamName . " takımının başvurusu alındı ve inceleme/onay sürecine geçti. Başvuru sonucu netleştiğinde takımınızdaki iki yarışmacının e-posta adresine bilgi göndereceğiz.\n\nKonya İç Ligi Münazara Turnuvası 12–13 Aralık 2026 tarihlerinde yapılacaktır. Katılım ücreti ve ödeme bilgileri en geç 10.12.2026 tarihinde açıklanacaktır. Açıklanacak ücret kişi başı tutardır; ödeme son tarihi ayrıca bildirilecektir. Ödeme süresi içinde katılımı sürdüremeyen takımın yarışmadan çekilme hakkı vardır.\n\nSelçuk Üniversitesi Münazara Topluluğu";
         $siteUrl = 'https://selcukmunazaratoplulugu.com.tr/';
         $logoUrl = $siteUrl . 'assets/munazara-toplulugu.jpeg';
         $emails[] = [
             'from' => $config['EMAIL_FROM'], 'to' => [$person['email']],
-            'subject' => 'Konya İç Ligi Münazara Turnuvası başvurunuz alındı',
-            'html' => '<!doctype html><html lang="tr"><body style="margin:0;padding:24px 12px;background:#f6f4ef;color:#20211f;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:620px;margin:0 auto"><tr><td style="padding:0 0 14px;text-align:center"><img src="' . $logoUrl . '" width="68" height="68" alt="Selçuk Üniversitesi Münazara Topluluğu" style="display:block;width:68px;height:68px;object-fit:cover;border-radius:50%;margin:0 auto 10px"><span style="font-size:10px;font-weight:700;letter-spacing:2px;color:#777970">SELÇUK ÜNİVERSİTESİ MÜNAZARA TOPLULUĞU</span></td></tr><tr><td style="background:#fffefa;border:1px solid #e1ddd4;border-top:4px solid #bd392a;padding:30px 28px"><p style="margin:0 0 10px;font-size:13px;color:#777970">Merhaba ' . html($person['fullName']) . ',</p><h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:30px;line-height:1.2;color:#20211f">Başvurunuz alındı</h1><p style="margin:0 0 22px;font-size:15px;line-height:1.7"><strong>' . html($teamName) . '</strong> takımının turnuva başvurusu başarıyla kaydedildi.</p><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px;background:#f6f4ef;border-left:3px solid #bd392a"><tr><td style="padding:17px 18px"><span style="display:block;margin-bottom:5px;font-size:10px;font-weight:700;letter-spacing:1.4px;color:#777970">TURNUVA TARİHİ</span><strong style="font-family:Georgia,serif;font-size:23px;color:#20211f">12–13 Aralık 2026</strong></td></tr></table><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px;background:#fbf1ed;border:1px solid #eedbd5"><tr><td style="padding:17px 18px"><span style="display:block;margin-bottom:7px;font-size:10px;font-weight:700;letter-spacing:1.4px;color:#bd392a">ÜCRET VE ÖDEME BİLGİSİ</span><p style="margin:0;font-size:14px;line-height:1.7;color:#343530">Katılım ücreti ve ödeme bilgileri en geç <strong>10.12.2026</strong> tarihinde açıklanacak. Belirtilecek ücret <strong>kişi başıdır</strong>; ödeme son tarihi ayrıca bildirilecektir. Ödeme süresi içinde katılımı sürdüremeyen takımın yarışmadan çekilme hakkı vardır.</p></td></tr></table><p style="margin:0 0 22px;font-size:14px;line-height:1.7;color:#55564f">Güncel duyuruları e-posta adresinize ileteceğiz. Turnuva bilgileri için ana sayfamızı ziyaret edebilirsiniz.</p><a href="' . $siteUrl . '" style="display:inline-block;padding:13px 18px;background:#20211f;color:#fffefa;font-size:12px;font-weight:700;text-decoration:none">Turnuva sayfasını aç</a><p style="margin:26px 0 0;padding-top:17px;border-top:1px solid #e7e4dc;font-size:12px;line-height:1.6;color:#777970">Selçuk Üniversitesi Münazara Topluluğu</p></td></tr><tr><td style="padding:16px 8px;text-align:center;font-size:10px;line-height:1.5;color:#8b8c84">Bu ileti, turnuva başvurunuz üzerine gönderilmiştir.</td></tr></table></body></html>',
+            'subject' => 'Konya İç Ligi Münazara Turnuvası başvurunuz incelemede',
+            'html' => '<!doctype html><html lang="tr"><body style="margin:0;padding:24px 12px;background:#f6f4ef;color:#20211f;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:620px;margin:0 auto"><tr><td style="padding:0 0 14px;text-align:center"><img src="' . $logoUrl . '" width="68" height="68" alt="Selçuk Üniversitesi Münazara Topluluğu" style="display:block;width:68px;height:68px;object-fit:cover;border-radius:50%;margin:0 auto 10px"><span style="font-size:10px;font-weight:700;letter-spacing:2px;color:#777970">SELÇUK ÜNİVERSİTESİ MÜNAZARA TOPLULUĞU</span></td></tr><tr><td style="background:#fffefa;border:1px solid #e1ddd4;border-top:4px solid #bd392a;padding:30px 28px"><p style="margin:0 0 10px;font-size:13px;color:#777970">Merhaba ' . html($person['fullName']) . ',</p><h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:30px;line-height:1.2;color:#20211f">Başvurunuz inceleme sürecinde</h1><p style="margin:0 0 22px;font-size:15px;line-height:1.7"><strong>' . html($teamName) . '</strong> takımının başvurusu alındı ve onay için incelemeye geçti. Sonuç netleştiğinde takımınızdaki iki yarışmacının e-posta adresine bilgi göndereceğiz.</p><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px;background:#f6f4ef;border-left:3px solid #bd392a"><tr><td style="padding:17px 18px"><span style="display:block;margin-bottom:5px;font-size:10px;font-weight:700;letter-spacing:1.4px;color:#777970">TURNUVA TARİHİ</span><strong style="font-family:Georgia,serif;font-size:23px;color:#20211f">12–13 Aralık 2026</strong></td></tr></table><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 20px;background:#fbf1ed;border:1px solid #eedbd5"><tr><td style="padding:17px 18px"><span style="display:block;margin-bottom:7px;font-size:10px;font-weight:700;letter-spacing:1.4px;color:#bd392a">ÜCRET VE ÖDEME BİLGİSİ</span><p style="margin:0;font-size:14px;line-height:1.7;color:#343530">Katılım ücreti ve ödeme bilgileri en geç <strong>10.12.2026</strong> tarihinde açıklanacak. Belirtilecek ücret <strong>kişi başıdır</strong>; ödeme son tarihi ayrıca bildirilecektir. Ödeme süresi içinde katılımı sürdüremeyen takımın yarışmadan çekilme hakkı vardır.</p></td></tr></table><p style="margin:0 0 22px;font-size:14px;line-height:1.7;color:#55564f">Güncel duyuruları e-posta adresinize ileteceğiz. Turnuva bilgileri için ana sayfamızı ziyaret edebilirsiniz.</p><a href="' . $siteUrl . '" style="display:inline-block;padding:13px 18px;background:#20211f;color:#fffefa;font-size:12px;font-weight:700;text-decoration:none">Turnuva sayfasını aç</a><p style="margin:26px 0 0;padding-top:17px;border-top:1px solid #e7e4dc;font-size:12px;line-height:1.6;color:#777970">Selçuk Üniversitesi Münazara Topluluğu</p></td></tr><tr><td style="padding:16px 8px;text-align:center;font-size:10px;line-height:1.5;color:#8b8c84">Bu ileti, turnuva başvurunuz üzerine gönderilmiştir.</td></tr></table></body></html>',
             'text' => $message,
         ];
         if (!empty($config['EMAIL_REPLY_TO'])) $emails[array_key_last($emails)]['reply_to'] = $config['EMAIL_REPLY_TO'];
@@ -332,6 +332,27 @@ function sendRegistrationConfirmation(string $teamName, array $participants): ar
     $sent = $result['data'] ?? null;
     if (!is_array($sent) || count($sent) !== count($emails)) throw new RuntimeException('Resend did not confirm all registration messages.');
     return ['sent' => count($sent), 'configured' => true];
+}
+
+function sendTeamApprovalEmails(string $teamName, array $participants): void
+{
+    global $config;
+    if (!emailSenderReady()) throw new RuntimeException('Yönetici e-posta gönderimi yapılandırılmamış.');
+    $siteUrl = 'https://selcukmunazaratoplulugu.com.tr/';
+    $logoUrl = $siteUrl . 'assets/munazara-toplulugu.jpeg';
+    $messages = [];
+    foreach ($participants as $person) {
+        $messages[] = [
+            'from' => $config['EMAIL_FROM'],
+            'to' => [$person['email']],
+            'subject' => 'Takım başvurunuz onaylandı | Konya İç Ligi Münazara Turnuvası',
+            'text' => 'Merhaba ' . $person['full_name'] . ",\n\n" . $teamName . " takımının Konya İç Ligi Münazara Turnuvası başvurusu onaylandı. Turnuva 12–13 Aralık 2026 tarihlerinde yapılacaktır. Katılım ücreti kişi başıdır; ücret ve ödeme bilgileri en geç 10.12.2026 tarihinde e-posta ile bildirilecektir.\n\nSelçuk Üniversitesi Münazara Topluluğu",
+            'html' => '<!doctype html><html lang="tr"><body style="margin:0;padding:24px 12px;background:#f6f4ef;color:#20211f;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:620px;margin:0 auto"><tr><td style="padding:0 0 14px;text-align:center"><img src="' . $logoUrl . '" width="68" height="68" alt="Münazara Topluluğu logosu" style="display:block;width:68px;height:68px;object-fit:cover;border-radius:50%;margin:0 auto 10px"><span style="font-size:10px;font-weight:700;letter-spacing:2px;color:#777970">SELÇUK ÜNİVERSİTESİ MÜNAZARA TOPLULUĞU</span></td></tr><tr><td style="background:#fffefa;border:1px solid #e1ddd4;border-top:4px solid #bd392a;padding:30px 28px"><p style="margin:0 0 10px;font-size:13px;color:#777970">Merhaba ' . html($person['full_name']) . ',</p><h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:30px;line-height:1.2;color:#20211f">Takımınız onaylandı</h1><p style="margin:0 0 20px;font-size:15px;line-height:1.7"><strong>' . html($teamName) . '</strong> takımının Konya İç Ligi Münazara Turnuvası başvurusu onaylandı. Bu bilgilendirme takımınızdaki her iki yarışmacıya ayrı ayrı gönderilmiştir.</p><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 18px;background:#f6f4ef;border-left:3px solid #bd392a"><tr><td style="padding:17px 18px"><span style="display:block;margin-bottom:5px;font-size:10px;font-weight:700;letter-spacing:1.4px;color:#777970">TURNUVA TARİHİ</span><strong style="font-family:Georgia,serif;font-size:23px;color:#20211f">12–13 Aralık 2026</strong></td></tr></table><p style="margin:0 0 20px;font-size:14px;line-height:1.7;color:#55564f">Katılım ücreti kişi başıdır. Ücret ve ödeme bilgileri en geç <strong>10.12.2026</strong> tarihinde e-posta ile bildirilecek; ödeme son tarihi ayrıca belirtilecektir.</p><a href="' . $siteUrl . '" style="display:inline-block;padding:13px 18px;background:#20211f;color:#fffefa;font-size:12px;font-weight:700;text-decoration:none">Turnuva sayfasını aç</a><p style="margin:26px 0 0;padding-top:17px;border-top:1px solid #e7e4dc;font-size:12px;line-height:1.6;color:#777970">Selçuk Üniversitesi Münazara Topluluğu</p></td></tr></table></body></html>',
+        ];
+        if (!empty($config['EMAIL_REPLY_TO'])) $messages[array_key_last($messages)]['reply_to'] = $config['EMAIL_REPLY_TO'];
+    }
+    $result = resendRequest('/emails/batch', $messages);
+    if (!is_array($result['data'] ?? null) || count($result['data']) !== count($messages)) throw new RuntimeException('Resend did not confirm both approval messages.');
 }
 
 function publicDraw(?array $row): ?array
@@ -503,7 +524,7 @@ function handleDraw(): never
             $pdo->commit();
             respond(['draw' => publicDraw($existing), 'alreadyDrawn' => true]);
         }
-        $teams = $pdo->query('SELECT t.id, t.name FROM teams t JOIN registrations r ON r.team_id = t.id GROUP BY t.id, t.name HAVING COUNT(r.id) = 2 ORDER BY t.id')->fetchAll();
+        $teams = $pdo->query("SELECT t.id, t.name FROM teams t JOIN registrations r ON r.team_id = t.id WHERE t.review_status = 'approved' GROUP BY t.id, t.name HAVING COUNT(r.id) = 2 ORDER BY t.id")->fetchAll();
         if (count($teams) < 4 || count($teams) % 4 !== 0) {
             $pdo->rollBack();
             respond(['error' => 'Kura için tamamlanmış takım sayısı en az dört olmalı ve dördün katı olmalı.'], 409);
@@ -519,6 +540,100 @@ function handleDraw(): never
     } catch (Throwable $error) {
         if ($pdo->inTransaction()) $pdo->rollBack();
         throw $error;
+    }
+}
+
+function getAdminTeamDetails(int $teamId): never
+{
+    $query = db()->prepare('SELECT t.id AS teamId, t.name AS teamName, t.review_status AS reviewStatus, t.reviewed_at AS reviewedAt, t.approval_email_status AS approvalEmailStatus, t.created_at AS createdAt, r.participant_number AS participantNumber, r.full_name AS fullName, r.school, r.department, r.class_level AS classLevel, r.meal_preference AS mealPreference, r.food_needs_details AS foodNeedsDetails, r.email, r.phone, r.email_updates_accepted AS emailUpdatesAccepted FROM teams t LEFT JOIN registrations r ON r.team_id = t.id WHERE t.id = ? ORDER BY r.participant_number');
+    $query->execute([$teamId]);
+    $rows = $query->fetchAll();
+    if (!$rows) respond(['error' => 'Takım bulunamadı.'], 404);
+    $team = [
+        'teamId' => (int)$rows[0]['teamId'], 'teamName' => $rows[0]['teamName'],
+        'reviewStatus' => $rows[0]['reviewStatus'], 'reviewedAt' => $rows[0]['reviewedAt'],
+        'approvalEmailStatus' => $rows[0]['approvalEmailStatus'], 'createdAt' => $rows[0]['createdAt'],
+    ];
+    $participants = [];
+    foreach ($rows as $row) {
+        if ($row['participantNumber'] === null) continue;
+        $participants[] = [
+            'participantNumber' => (int)$row['participantNumber'], 'fullName' => $row['fullName'],
+            'school' => $row['school'], 'department' => $row['department'], 'classLevel' => $row['classLevel'],
+            'mealPreference' => $row['mealPreference'], 'foodNeedsDetails' => $row['foodNeedsDetails'],
+            'email' => $row['email'], 'phone' => $row['phone'],
+            'emailUpdatesAccepted' => (bool)$row['emailUpdatesAccepted'],
+        ];
+    }
+    respond(['team' => $team, 'participants' => $participants]);
+}
+
+function decideAdminTeam(int $teamId): never
+{
+    if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
+    $decision = (string)(requestBody()['decision'] ?? '');
+    if (!in_array($decision, ['approve', 'reject'], true)) respond(['error' => 'Geçerli bir karar seçin.'], 400);
+    $pdo = db();
+    $pdo->beginTransaction();
+    try {
+        lockAppState($pdo);
+        if ($pdo->query('SELECT id FROM draws WHERE id = 1')->fetch()) {
+            $pdo->rollBack();
+            respond(['error' => 'Kura çekildikten sonra başvuru durumları değiştirilemez.'], 409);
+        }
+        $teamQuery = $pdo->prepare('SELECT name, review_status AS reviewStatus, approval_email_status AS approvalEmailStatus, approval_email_updated_at AS approvalEmailUpdatedAt FROM teams WHERE id = ? FOR UPDATE');
+        $teamQuery->execute([$teamId]);
+        $team = $teamQuery->fetch();
+        if (!$team) {
+            $pdo->rollBack();
+            respond(['error' => 'Takım bulunamadı.'], 404);
+        }
+        $peopleQuery = $pdo->prepare('SELECT full_name, email FROM registrations WHERE team_id = ? ORDER BY participant_number FOR UPDATE');
+        $peopleQuery->execute([$teamId]);
+        $people = $peopleQuery->fetchAll();
+        if ($decision === 'reject') {
+            if ($team['reviewStatus'] !== 'pending') {
+                $pdo->rollBack();
+                respond(['error' => 'Yalnızca onay bekleyen başvurular reddedilebilir.'], 409);
+            }
+            $update = $pdo->prepare("UPDATE teams SET review_status = 'rejected', reviewed_at = UTC_TIMESTAMP() WHERE id = ?");
+            $update->execute([$teamId]);
+            $pdo->commit();
+            respond(['ok' => true, 'message' => 'Başvuru reddedildi. Yarışmacılara e-posta gönderilmedi.']);
+        }
+        if (count($people) !== 2) {
+            $pdo->rollBack();
+            respond(['error' => 'Onay için iki yarışmacının da kaydı tamamlanmış olmalı.'], 409);
+        }
+        if ($team['reviewStatus'] === 'rejected') {
+            $pdo->rollBack();
+            respond(['error' => 'Reddedilmiş başvuru onaylanamaz.'], 409);
+        }
+        if ($team['reviewStatus'] === 'approved' && $team['approvalEmailStatus'] === 'sent') {
+            $pdo->rollBack();
+            respond(['error' => 'Başvuru zaten onaylandı ve e-postalar gönderildi.'], 409);
+        }
+        if ($team['reviewStatus'] === 'approved' && $team['approvalEmailStatus'] === 'sending' && strtotime((string)$team['approvalEmailUpdatedAt']) > time() - 300) {
+            $pdo->rollBack();
+            respond(['error' => 'Onay e-postaları şu anda gönderiliyor. Birkaç dakika sonra tekrar kontrol edin.'], 409);
+        }
+        $update = $pdo->prepare("UPDATE teams SET review_status = 'approved', reviewed_at = COALESCE(reviewed_at, UTC_TIMESTAMP()), approval_email_status = 'sending', approval_email_updated_at = UTC_TIMESTAMP() WHERE id = ?");
+        $update->execute([$teamId]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $error;
+    }
+    try {
+        sendTeamApprovalEmails($team['name'], $people);
+        $update = $pdo->prepare("UPDATE teams SET approval_email_status = 'sent', approval_email_updated_at = UTC_TIMESTAMP() WHERE id = ?");
+        $update->execute([$teamId]);
+        respond(['ok' => true, 'emailSent' => true, 'message' => 'Başvuru onaylandı; iki yarışmacıya onay e-postası gönderildi.']);
+    } catch (Throwable $error) {
+        error_log('Team approval email failed: ' . $error->getMessage());
+        $update = $pdo->prepare("UPDATE teams SET approval_email_status = 'failed', approval_email_updated_at = UTC_TIMESTAMP() WHERE id = ?");
+        $update->execute([$teamId]);
+        respond(['ok' => true, 'emailSent' => false, 'message' => 'Başvuru onaylandı ancak e-posta gönderilemedi. Takım detayından yeniden deneyebilirsiniz.']);
     }
 }
 
@@ -591,9 +706,15 @@ try {
     if (str_starts_with($path, '/api/admin/')) {
         requireAdmin();
         if ($path === '/api/admin/entries' && $method === 'GET') {
-            $entries = db()->query('SELECT t.id AS teamId, t.name AS teamName, COUNT(r.id) AS participantCount, DATE_FORMAT(MIN(r.created_at), "%Y-%m-%d %H:%i:%s") AS createdAt FROM teams t LEFT JOIN registrations r ON r.team_id = t.id GROUP BY t.id, t.name ORDER BY t.name')->fetchAll();
-            respond(['entries' => $entries]);
+            $pdo = db();
+            $entries = $pdo->query('SELECT t.id AS teamId, t.name AS teamName, t.review_status AS reviewStatus, COUNT(r.id) AS participantCount, DATE_FORMAT(MIN(r.created_at), "%Y-%m-%d %H:%i:%s") AS createdAt FROM teams t LEFT JOIN registrations r ON r.team_id = t.id GROUP BY t.id, t.name, t.review_status ORDER BY t.created_at DESC')->fetchAll();
+            $overview = $pdo->query("SELECT COUNT(*) AS totalTeams, COALESCE(SUM(review_status = 'pending'), 0) AS pendingTeams, COALESCE(SUM(review_status = 'approved'), 0) AS approvedTeams, COALESCE(SUM(review_status = 'rejected'), 0) AS rejectedTeams FROM teams")->fetch();
+            $overview['participants'] = (int)$pdo->query('SELECT COUNT(*) FROM registrations')->fetchColumn();
+            $mealCounts = $pdo->query('SELECT meal_preference AS mealPreference, COUNT(*) AS count FROM registrations GROUP BY meal_preference')->fetchAll();
+            respond(['entries' => $entries, 'overview' => $overview, 'mealCounts' => $mealCounts]);
         }
+        if ($method === 'GET' && preg_match('#^/api/admin/teams/(\d+)$#', $path, $match)) getAdminTeamDetails((int)$match[1]);
+        if ($method === 'POST' && preg_match('#^/api/admin/teams/(\d+)/decision$#', $path, $match)) decideAdminTeam((int)$match[1]);
         if ($path === '/api/admin/announcements' && $method === 'POST') handleAnnouncement();
         if ($path === '/api/admin/draw' && $method === 'POST') handleDraw();
         if ($method === 'DELETE' && preg_match('#^/api/admin/teams/(\d+)$#', $path, $match)) handleDeleteTeam((int)$match[1]);

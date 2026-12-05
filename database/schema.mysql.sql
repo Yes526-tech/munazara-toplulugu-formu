@@ -9,6 +9,10 @@ CREATE TABLE IF NOT EXISTS teams (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(60) NOT NULL,
   normalized_name VARCHAR(255) NOT NULL,
+  review_status VARCHAR(16) NOT NULL DEFAULT 'pending',
+  reviewed_at DATETIME NULL,
+  approval_email_status VARCHAR(16) NOT NULL DEFAULT 'not_sent',
+  approval_email_updated_at DATETIME NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY teams_normalized_name_unique (normalized_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_turkish_ci;

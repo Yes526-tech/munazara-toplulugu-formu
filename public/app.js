@@ -7,6 +7,8 @@ const slots = [
 const classNames = { hazirlik: "Hazırlık", 1: "1. sınıf", 2: "2. sınıf", 3: "3. sınıf", 4: "4. sınıf", lisansustu: "Lisansüstü", diger: "Diğer" };
 let registrationStats = null;
 let adminEntries = [];
+let adminOverview = {};
+let mealCounts = {};
 let currentDraw = null;
 let submissionInProgress = false;
 const adminSubdomain = location.hostname.toLowerCase() === "admin.selcukmunazaratoplulugu.com.tr";
@@ -157,10 +159,10 @@ form.addEventListener("submit", async (event) => {
     const result = await api("/api/register", { method: "POST", body: JSON.stringify(registration) });
     form.hidden = true;
     $("#success-panel p").textContent = result.emailNotifications?.sent === 2
-      ? "Başvurunuz alındı. Turnuva 12–13 Aralık 2026 tarihlerinde yapılacak. Kişi başı katılım ücreti ve ödeme bilgileri en geç 10.12.2026 tarihinde e-posta ile bildirilecek."
+      ? "Başvurunuz inceleme ve onay sürecinde. Sonuç netleştiğinde takımınızdaki iki yarışmacıya e-posta gönderilecek. Turnuva 12–13 Aralık 2026 tarihlerinde yapılacak; kişi başı ücret ve ödeme bilgileri en geç 10.12.2026 tarihinde bildirilecek."
       : result.emailNotifications?.failed
-        ? "Başvurunuz alındı; ancak bilgilendirme e-postaları gönderilemedi. Lütfen organizasyonla iletişime geçin."
-        : "Başvurunuz alındı. E-posta bilgilendirmesi henüz etkin değil; organizasyonla iletişime geçin.";
+        ? "Başvurunuz inceleme ve onay sürecinde; ancak bilgilendirme e-postaları gönderilemedi. Sonuç için organizasyon sizinle iletişime geçecek."
+        : "Başvurunuz inceleme ve onay sürecinde. E-posta bilgilendirmesi henüz etkin değil; sonuç için organizasyonla iletişime geçin.";
     $("#success-panel").hidden = false;
     await refreshPublicData();
     $("#success-panel").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -217,6 +219,8 @@ async function loadAdminEntries() {
   try {
     const [data, stats, drawData] = await Promise.all([api("/api/admin/entries"), api("/api/teams"), api("/api/draw")]);
     adminEntries = data.entries;
+    adminOverview = data.overview || {};
+    mealCounts = Object.fromEntries((data.mealCounts || []).map((item) => [item.mealPreference, Number(item.count)]));
     registrationStats = stats;
     currentDraw = drawData.draw;
     renderStats();
@@ -275,18 +279,81 @@ $("#announcement-form").addEventListener("submit", async (event) => {
 });
 function renderAdminEntries() {
   const body = $("#admin-entries");
-  const fullTeams = registrationStats?.completeTeams || 0;
-  const registered = registrationStats?.people || 0;
-  const roundText = currentDraw ? `${currentDraw.assignments.length} müsabaka` : "Her müsabakada 4 takım";
-  $("#admin-summary").innerHTML = `<span><strong>${registered}</strong> yarışmacı</span><span><strong>${fullTeams}</strong> tamamlanmış takım</span><span><strong>${roundText}</strong></span>`;
-  if (!adminEntries.length) { body.innerHTML = '<tr><td class="empty-row" colspan="4">Henüz başvuru yok.</td></tr>'; return; }
+  const statusLabels = { pending: "Onay bekliyor", approved: "Onaylandı", rejected: "Reddedildi" };
+  const mealLabels = { vegan: "Vegan", vejetaryen: "Vejetaryen", standart: "Standart" };
+  const summaryCards = [
+    ["Toplam takım", adminOverview.totalTeams], ["Yarışmacı", adminOverview.participants],
+    ["Onay bekliyor", adminOverview.pendingTeams], ["Onaylandı", adminOverview.approvedTeams], ["Reddedildi", adminOverview.rejectedTeams],
+  ];
+  $("#admin-summary").innerHTML = summaryCards.map(([label, count]) => `<article class="overview-card"><span>${label}</span><strong>${Number(count) || 0}</strong></article>`).join("");
+  $("#meal-summary").innerHTML = Object.entries(mealLabels).map(([key, label]) => `<article class="meal-summary-card meal-${key}"><span>${label}</span><strong>${Number(mealCounts[key]) || 0}</strong><small>yarışmacı</small></article>`).join("");
+  if (!adminEntries.length) { body.innerHTML = '<tr><td class="empty-row" colspan="5">Henüz başvuru yok.</td></tr>'; return; }
   body.innerHTML = adminEntries.map((entry) => `<tr>
-    <td><strong>${escapeHTML(entry.teamName)}</strong></td>
+    <td><button class="team-details-trigger" type="button" data-team-details="${escapeHTML(entry.teamId)}"><strong>${escapeHTML(entry.teamName)}</strong><small>Form bilgilerini aç</small></button></td>
+    <td><span class="review-badge review-${escapeHTML(entry.reviewStatus)}">${statusLabels[entry.reviewStatus] || "Durum bilinmiyor"}</span></td>
     <td>${Number(entry.participantCount)} / 2</td>
     <td>${escapeHTML(entry.createdAt)}</td>
     <td><button class="delete-entry" type="button" data-delete-team="${escapeHTML(entry.teamId)}" data-team-name="${escapeHTML(entry.teamName)}" aria-label="${escapeHTML(entry.teamName)} takımını sil" ${currentDraw ? "disabled" : ""}>Takımı sil</button></td>
   </tr>`).join("");
 }
+const teamDetailsDialog = $("#team-details-dialog");
+const teamDetailsContent = $("#team-details-content");
+const teamDetailsActions = $("#team-details-actions");
+const teamDetailsStatus = $("#team-details-status");
+function mealPreferenceLabel(value) { return ({ vegan: "Vegan", vejetaryen: "Vejetaryen", standart: "Standart" })[value] || "Belirtilmemiş"; }
+function renderTeamDetails(data) {
+  const { team, participants } = data;
+  const statusLabels = { pending: "Onay bekliyor", approved: "Onaylandı", rejected: "Reddedildi" };
+  $("#team-details-title").textContent = team.teamName;
+  teamDetailsContent.innerHTML = `<div class="team-detail-summary"><span class="review-badge review-${escapeHTML(team.reviewStatus)}">${statusLabels[team.reviewStatus] || "Durum bilinmiyor"}</span><span>Başvuru zamanı: ${escapeHTML(team.createdAt)}</span></div>${participants.map((person) => `<article class="participant-detail-card"><div class="participant-detail-heading"><span>YARIŞMACI ${Number(person.participantNumber)}</span><h3>${escapeHTML(person.fullName)}</h3></div><dl><div><dt>E-posta</dt><dd><a href="mailto:${escapeHTML(person.email)}">${escapeHTML(person.email)}</a></dd></div><div><dt>Telefon</dt><dd>${escapeHTML(person.phone)}</dd></div><div><dt>Okul</dt><dd>${escapeHTML(person.school)}</dd></div><div><dt>Bölüm</dt><dd>${escapeHTML(person.department)}</dd></div><div><dt>Sınıf</dt><dd>${escapeHTML(classNames[person.classLevel] || person.classLevel || "Belirtilmemiş")}</dd></div><div><dt>Beslenme tercihi</dt><dd>${mealPreferenceLabel(person.mealPreference)}</dd></div><div class="participant-food-needs"><dt>Yemek hassasiyeti / özel durum</dt><dd>${escapeHTML(person.foodNeedsDetails || "Belirtilmedi")}</dd></div><div><dt>E-posta duyurusu</dt><dd>${person.emailUpdatesAccepted ? "Onaylı" : "Onaylanmadı"}</dd></div></dl></article>`).join("")}`;
+  teamDetailsActions.dataset.teamId = team.teamId;
+  if (team.reviewStatus === "pending") {
+    teamDetailsActions.innerHTML = '<button class="submit-button" type="button" data-team-decision="approve"><span>Başvuruyu onayla</span></button><button class="reject-team-button" type="button" data-team-decision="reject">Başvuruyu reddet</button>';
+  } else if (team.reviewStatus === "approved" && team.approvalEmailStatus !== "sent") {
+    teamDetailsActions.innerHTML = '<span class="approval-mail-pending">Onay e-postası gönderilemedi.</span><button class="submit-button" type="button" data-team-decision="approve"><span>Onay e-postasını yeniden gönder</span></button>';
+  } else if (team.reviewStatus === "approved") {
+    teamDetailsActions.innerHTML = '<span class="approval-mail-sent">İki yarışmacıya onay e-postası gönderildi.</span>';
+  } else {
+    teamDetailsActions.innerHTML = '<span class="approval-mail-pending">Başvuru reddedildi. Yarışmacılara e-posta gönderilmedi.</span>';
+  }
+}
+async function loadTeamDetails(teamId, openDialog = false) {
+  if (openDialog && !teamDetailsDialog.open) teamDetailsDialog.showModal();
+  teamDetailsContent.innerHTML = '<p class="team-details-loading">Takım bilgileri yükleniyor…</p>';
+  teamDetailsActions.innerHTML = "";
+  teamDetailsStatus.textContent = "";
+  try {
+    const data = await api(`/api/admin/teams/${encodeURIComponent(teamId)}`);
+    renderTeamDetails(data);
+  } catch (error) {
+    teamDetailsContent.innerHTML = `<div class="form-alert">${escapeHTML(error.message)}</div>`;
+  }
+}
+$("#close-team-details").addEventListener("click", () => teamDetailsDialog.close());
+$("#admin-entries").addEventListener("click", (event) => {
+  const detailsButton = event.target instanceof Element ? event.target.closest("[data-team-details]") : null;
+  if (detailsButton) { loadTeamDetails(detailsButton.dataset.teamDetails || "", true); return; }
+});
+teamDetailsActions.addEventListener("click", async (event) => {
+  const button = event.target instanceof Element ? event.target.closest("[data-team-decision]") : null;
+  if (!button) return;
+  const decision = button.dataset.teamDecision;
+  const teamId = teamDetailsActions.dataset.teamId;
+  const confirmText = decision === "approve"
+    ? "Takım onaylandığında iki yarışmacıya ayrı ayrı onay e-postası gönderilecek. Devam edilsin mi?"
+    : "Bu takımın başvurusu reddedilecek. Yarışmacılara ret e-postası gönderilmez. Devam edilsin mi?";
+  if (!window.confirm(confirmText)) return;
+  button.disabled = true;
+  teamDetailsStatus.textContent = decision === "approve" ? "Başvuru onaylanıyor ve e-postalar gönderiliyor…" : "Başvuru reddediliyor…";
+  let message = "";
+  try {
+    const result = await api(`/api/admin/teams/${encodeURIComponent(teamId)}/decision`, { method: "POST", body: JSON.stringify({ decision }) });
+    message = result.message;
+  } catch (error) { message = error.message; }
+  await loadAdminEntries();
+  await loadTeamDetails(teamId);
+  teamDetailsStatus.textContent = message;
+});
 const deleteTeamDialog = $("#delete-team-dialog");
 const deleteTeamError = $("#delete-team-error");
 const confirmTeamDeleteButton = $("#confirm-team-delete");
@@ -346,24 +413,26 @@ confirmTeamDeleteButton.addEventListener("click", async () => {
   }
 });
 function renderDrawConsole() {
-  const ready = registrationStats?.completeTeams >= 4 && registrationStats?.incompleteTeams === 0 && registrationStats?.remainder === 0;
+  const approvedTeams = Number(adminOverview.approvedTeams) || 0;
+  const pendingTeams = Number(adminOverview.pendingTeams) || 0;
+  const rounds = Math.floor(approvedTeams / 4);
+  const remainder = approvedTeams % 4;
+  const ready = approvedTeams >= 4 && remainder === 0;
   const consoleBox = $("#draw-console");
   if (currentDraw) {
     consoleBox.innerHTML = `<div class="draw-callout"><div><strong>Kura tamamlandı</strong><p>${currentDraw.assignments.length} müsabakada her takım bir kez yer aldı. Kura bütünlüğü için kayıtlar kapalı.</p></div><span class="draw-badge">${currentDraw.assignments.length} MÜSABAKA</span></div>`;
     return;
   }
-  const complete = registrationStats?.completeTeams || 0;
-  const remainder = registrationStats?.remainder || 0;
   const status = ready
-    ? `${complete} takım, ${registrationStats.rounds} müsabakaya hazır. Her takım bir kez ve rastgele bir pozisyona yerleşir.`
-    : registrationStats?.incompleteTeams
-      ? `${registrationStats.incompleteTeams} takımın iki yarışmacı kaydı tamamlanmalı.`
-      : complete < 4
-        ? `Kura için en az 4 tamamlanmış takım gerekiyor. Şu an ${complete} takım kayıtlı.`
-        : `${remainder} takım daha tamamlandığında kura açılır. Her müsabakada tam 4 takım bulunur.`;
+    ? `${approvedTeams} onaylı takım, ${rounds} müsabakaya hazır. Her takım bir kez ve rastgele bir pozisyona yerleşir.`
+    : pendingTeams > 0
+      ? `${pendingTeams} takım inceleme bekliyor. Kura yalnızca onaylanmış takımlarla çekilir.`
+      : approvedTeams < 4
+        ? `Kura için en az 4 onaylı takım gerekiyor. Şu an ${approvedTeams} takım onaylandı.`
+        : `${4 - remainder} takım daha onaylandığında yeni bir müsabaka tamamlanır.`;
   consoleBox.innerHTML = `<div class="draw-callout"><div><strong>Adil kura sistemi</strong><p>${status}</p></div><button class="draw-button" id="draw-now" type="button" ${ready ? "" : "disabled"}>${registrationStats?.drawStatus === "drawing" ? "Kurayı tamamla" : "Kura çek"}<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></button></div>`;
   $("#draw-now").addEventListener("click", async (event) => {
-    if (!window.confirm(`${complete} takımı ${registrationStats.rounds} müsabakaya dağıtıp kayıtları kilitleyeceksiniz. Kura bir kez çekilir. Devam edilsin mi?`)) return;
+    if (!window.confirm(`${approvedTeams} onaylı takımı ${rounds} müsabakaya dağıtıp kayıtları kilitleyeceksiniz. Kura bir kez çekilir. Devam edilsin mi?`)) return;
     const button = event.currentTarget;
     button.disabled = true;
     button.querySelector("span").textContent = "Çekiliyor…";

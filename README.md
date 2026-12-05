@@ -7,7 +7,7 @@ Uygulama Turkticaret Linux Web Hosting üzerinde PHP ve MySQL ile çalışır. �
 Gerekenler: PHP 8.1 veya üzeri, PDO MySQL, cURL, mbstring ve Apache/LiteSpeed `mod_rewrite`.
 
 1. Hosting panelinden bir MySQL veritabanı ve veritabanı kullanıcısı oluşturup kullanıcıyı veritabanına yetkilendirin.
-2. İlk kurulumda `database/schema.mysql.sql` dosyasını aktarın. Mevcut kurulumdaki kayıtları koruyarak yeni okul/bölüm/sınıf ve beslenme alanlarını eklemek için `database/migrations/0004_registration_profile_fields.sql` dosyasını mevcut veritabanında bir kez çalıştırın.
+2. İlk kurulumda `database/schema.mysql.sql` dosyasını aktarın. Mevcut veritabanında kayıtları silmeden sırasıyla `database/migrations/0004_registration_profile_fields.sql` ve `database/migrations/0005_team_review_status.sql` dosyalarını çalıştırın. İkinci geçiş admin inceleme durumunu ve onay e-postası gönderim durumunu ekler; MariaDB'de güvenle yeniden çalıştırılabilir.
 3. `app-config.example.php` dosyasını `app-config.php` adıyla kopyalayın; veritabanı bağlantısını, özel `ADMIN_EMAIL` alıcı adresini ve `ADMIN_PASSWORD_HASH` değerini düzenleyin. Yönetici önce parolasını doğrular, ardından giriş kodu bu adrese gider. Parola hash'ini `php -r 'echo password_hash("BURAYA_GECICI_OLARAK_YAZ", PASSWORD_DEFAULT), PHP_EOL;'` komutuyla oluşturun; gerçek parolayı terminal geçmişine yazmayın. `SUPPORT_EMAIL` ise ana sayfa destek formunun alıcı posta kutusudur. İki adres de arayüzde/API yanıtlarında gösterilmez.
 
 4. `app-config.php` dosyasını mümkünse web kök dizininin bir üstünde tutun. Web kökü içine koymanız gerekirse `.htaccess` doğrudan erişimi engeller.
@@ -30,14 +30,15 @@ E-posta gönderimi Resend üzerinden yapılır. Bu ayarlar isteğe bağlıdır; 
 2. Resend'in verdiği TXT/CNAME kayıtlarını Turkticaret DNS panelinde ekleyin. Resend kayıtları doğrulanınca `app-config.php` içine `RESEND_API_KEY`, `RESEND_SEGMENT_ID` ve `EMAIL_FROM` değerlerini girin.
 3. İsterseniz `EMAIL_REPLY_TO` alanına yanıtların ulaşacağı mevcut posta kutusunu yazın.
 
-Kayıt onayı iki yarışmacıya ayrı ayrı gider. Ana sayfa iletişim formu mesajlarını `SUPPORT_EMAIL` adresine iletir. Yönetici girişinde `ADMIN_EMAIL` adresine 10 dakika geçerli tek kullanımlık kod gönderilir. Yönetici panelinden yalnızca e-posta duyurularına izin veren kişilere anlık veya planlı bilgilendirme gönderilebilir. Resend'in ücretsiz hesap sınırları zaman içinde değişebileceğinden güncel kotayı Resend panelinden izleyin.
+Başvuru inceleme bildirimi iki yarışmacıya ayrı ayrı gider; admin onayı verildiğinde her ikisine ayrıca onay e-postası gönderilir. Ana sayfa iletişim formu mesajlarını `SUPPORT_EMAIL` adresine iletir. Yönetici girişinde `ADMIN_EMAIL` adresine 10 dakika geçerli tek kullanımlık kod gönderilir. Yönetici panelinden yalnızca e-posta duyurularına izin veren kişilere anlık veya planlı bilgilendirme gönderilebilir. Resend'in ücretsiz hesap sınırları zaman içinde değişebileceğinden güncel kotayı Resend panelinden izleyin.
 
 ## Güvenlik ve veri
 
 - `app-config.php` gizli bilgiler içerir; Git'e eklemeyin ve web kökünün dışında saklayın.
 - Admin şifresi yapılandırmada düz metin olarak tutulmaz, `password_hash()` ile oluşturulan özet kullanılır.
 - Yarışmacı kayıtları MySQL'de saklanır; iki kişi tek işlemde kaydedilir. Kura çekilince yeni kayıt ve takım silme kapatılır.
-- Kura en az dört tamamlanmış takım olduğunda ve tamamlanmış takım sayısı dördün katı olduğunda açılır. Her takım bir kez, her müsabakaya dört takım gelecek şekilde kriptografik tohumla dağıtılır.
+- Yarışmacıların ayrıntılı form bilgileri yalnızca oturum açmış yöneticilere sunulur. Başvurular onay bekliyor, onaylandı veya reddedildi durumunda tutulur. Kura yalnızca onaylanan tamamlanmış takımları kullanır. Onayda takımdaki iki yarışmacıya ayrı e-posta gönderilir; gönderim başarısız olursa admin panelinden yeniden denenebilir.
+- Kura en az dört onaylanmış ve tamamlanmış takım olduğunda, takım sayısı da dördün katıysa açılır. Her takım bir kez, her müsabakaya dört takım gelecek şekilde kriptografik tohumla dağıtılır.
 - KVKK metni yayına alınmadan önce gerçek veri sorumlusu, hukuki sebep, aktarım, saklama süresi ve başvuru bilgileriyle tamamlanmalıdır.
 
 ## Dosyalar
