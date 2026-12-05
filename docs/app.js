@@ -275,8 +275,20 @@ function renderAdminEntries() {
   body.querySelectorAll("[data-delete-team]").forEach((button) => button.addEventListener("click", async () => {
     const entry = adminEntries.find((item) => item.teamId === Number(button.dataset.deleteTeam));
     if (!entry || !window.confirm(`${entry.teamName} takımının iki yarışmacı kaydını da silmek istiyor musunuz?`)) return;
-    try { await api(`/api/admin/teams/${entry.teamId}`, { method: "DELETE" }); await loadAdminEntries(); await refreshPublicData(); }
-    catch (error) { showAlert(error.message); }
+    const success = $("#delete-team-success");
+    const failure = $("#delete-team-error");
+    success.hidden = true;
+    failure.hidden = true;
+    try {
+      await api(`/api/admin/teams/${entry.teamId}`, { method: "DELETE" });
+      await loadAdminEntries();
+      await refreshPublicData();
+      success.textContent = "Takım ve yarışmacı kayıtları silindi.";
+      success.hidden = false;
+    } catch (error) {
+      failure.textContent = error.message;
+      failure.hidden = false;
+    }
   }));
 }
 function renderDrawConsole() {
