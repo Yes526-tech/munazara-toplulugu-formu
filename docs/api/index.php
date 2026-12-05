@@ -474,6 +474,7 @@ function handleRegister(): never
 
 function handleAnnouncement(): never
 {
+    global $config;
     if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
     if (!emailSenderReady()) respond(['error' => 'E-posta gönderimi yapılandırılmamış. app-config.php içinde RESEND_API_KEY ve doğrulanmış EMAIL_FROM ayarlarını kontrol edin.'], 503);
     $body = requestBody();
@@ -481,18 +482,32 @@ function handleAnnouncement(): never
     $message = trim((string)($body['message'] ?? ''));
     $eventAt = trim((string)($body['eventAt'] ?? ''));
     $scheduledAt = trim((string)($body['scheduledAt'] ?? ''));
+    $sendToAll = ($body['sendToAll'] ?? false) === true;
     $recipients = $body['recipients'] ?? [];
     if (!is_array($recipients)) respond(['error' => 'Alıcı listesi geçersiz.'], 400);
-    foreach ($recipients as $email) {
-        if (!is_string($email)) respond(['error' => 'Alıcı listesi geçersiz.'], 400);
+    if ($sendToAll) {
+        $recipients = db()->query('SELECT DISTINCT email FROM registrations WHERE email_updates_accepted = 1 ORDER BY email')->fetchAll(PDO::FETCH_COLUMN);
+    } else {
+        foreach ($recipients as $email) {
+            if (!is_string($email)) respond(['error' => 'Alıcı listesi geçersiz.'], 400);
+        }
+        $recipients = array_values(array_unique(array_map(static fn($email) => strtolower(trim($email)), $recipients)));
+        $recipients = array_values(array_filter($recipients, static fn($email) => $email !== ''));
+        if (count($recipients) > 100) respond(['error' => 'Tek seferde en fazla 100 alıcı seçilebilir.'], 400);
+        foreach ($recipients as $email) {
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mbLen($email) > 254) respond(['error' => 'Alıcı listesinde geçersiz bir e-posta adresi var: ' . $email], 400);
+        }
+        if ($recipients) {
+            $placeholders = implode(',', array_fill(0, count($recipients), '?'));
+            $allowedQuery = db()->prepare("SELECT DISTINCT email FROM registrations WHERE email_updates_accepted = 1 AND email IN ({$placeholders})");
+            $allowedQuery->execute($recipients);
+            $allowedRecipients = $allowedQuery->fetchAll(PDO::FETCH_COLUMN);
+            if (count($allowedRecipients) !== count($recipients)) respond(['error' => 'Seçilen alıcılardan biri kayıtlı değil veya e-posta bildirimi izni vermemiş.'], 400);
+            $recipients = $allowedRecipients;
+        }
     }
-    $recipients = array_values(array_unique(array_map(static fn($email) => strtolower(trim($email)), $recipients)));
-    $recipients = array_values(array_filter($recipients, static fn($email) => $email !== ''));
-    if (!$recipients) respond(['error' => 'En az bir e-posta alıcısı seçin veya yazın.'], 400);
-    if (count($recipients) > 100) respond(['error' => 'Bir duyuruda en fazla 100 e-posta adresi seçilebilir.'], 400);
-    foreach ($recipients as $email) {
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mbLen($email) > 254) respond(['error' => 'Alıcı listesinde geçersiz bir e-posta adresi var: ' . $email], 400);
-    }
+    $recipients = array_values(array_unique(array_map(static fn($email) => strtolower(trim((string)$email)), $recipients)));
+    if (!$recipients) respond(['error' => $sendToAll ? 'E-posta bildirimi izni veren kayıtlı alıcı bulunamadı.' : 'En az bir kayıtlı alıcı seçin veya “Tümüne yolla” seçeneğini açın.'], 400);
     if (mbLen($subject) < 3 || mbLen($subject) > 120) respond(['error' => 'Konu 3–120 karakter arasında olmalı.'], 400);
     if (mbLen($message) < 10 || mbLen($message) > 5000) respond(['error' => 'Bilgilendirme metni 10–5000 karakter arasında olmalı.'], 400);
     $eventDate = null;
@@ -518,22 +533,28 @@ function handleAnnouncement(): never
         if ($scheduled) $payload['scheduled_at'] = $scheduled->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\\TH:i:s.v\\Z');
         $emails[] = $payload;
     }
+    $sentCount = 0;
     try {
         if ($scheduled) {
-            $sent = 0;
             foreach ($emails as $email) {
                 resendRequest('/emails', $email);
-                $sent++;
+                $sentCount++;
             }
-            respond(['ok' => true, 'scheduled' => true, 'sent' => $sent]);
+            respond(['ok' => true, 'scheduled' => true, 'sent' => $sentCount]);
         }
-        $result = resendRequest('/emails/batch', $emails);
-        $sent = $result['data'] ?? null;
-        if (!is_array($sent) || count($sent) !== count($emails)) throw new RuntimeException('Resend did not confirm all announcement messages.');
-        respond(['ok' => true, 'scheduled' => false, 'sent' => count($sent)]);
+        foreach (array_chunk($emails, 100) as $batch) {
+            $result = resendRequest('/emails/batch', $batch);
+            $sent = $result['data'] ?? null;
+            if (!is_array($sent) || count($sent) !== count($batch)) throw new RuntimeException('Resend tüm alıcıları onaylamadı.');
+            $sentCount += count($sent);
+        }
+        respond(['ok' => true, 'scheduled' => false, 'sent' => $sentCount]);
     } catch (Throwable $error) {
         error_log('Announcement send failed: ' . $error->getMessage());
-        respond(['error' => 'Duyuru gönderilemedi. Resend ayarlarını ve doğrulanmış gönderici adresini kontrol edin.'], 502);
+        $detail = preg_replace('/[\r\n]+/', ' ', trim($error->getMessage())) ?? 'Bilinmeyen Resend hatası.';
+        if (!empty($config['RESEND_API_KEY'])) $detail = str_replace((string)$config['RESEND_API_KEY'], '[gizli anahtar]', $detail);
+        if (mbLen($detail) > 240) $detail = function_exists('mb_substr') ? mb_substr($detail, 0, 240, 'UTF-8') : substr($detail, 0, 240);
+        respond(['error' => 'Duyuru gönderilemedi: ' . $detail, 'sent' => $sentCount], 502);
     }
 }
 

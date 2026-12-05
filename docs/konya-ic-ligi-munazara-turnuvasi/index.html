@@ -7,7 +7,7 @@
     <meta name="description" content="Konya İç Ligi Münazara Turnuvası takım başvuru formu." />
     <title>Konya İç Ligi Münazara Turnuvası Formu</title>
     <link rel="icon" href="../favicon.svg?v=5" type="image/svg+xml" />
-    <link rel="stylesheet" href="../styles.css?v=25" />
+    <link rel="stylesheet" href="../styles.css?v=27" />
   </head>
   <body>
     <div class="page-shell">
@@ -107,8 +107,7 @@
             <h3 id="email-announcements-title">Tarih ve duyuru gönder</h3>
             <p class="email-status" id="email-status" role="status" aria-live="polite"></p>
             <form id="announcement-form" class="announcement-form">
-              <fieldset class="recipient-picker field-wide"><legend>Alıcılar <i>*</i></legend><div class="recipient-picker-tools"><input id="recipient-search" type="search" placeholder="Yarışmacı veya e-posta ara" aria-label="Alıcı ara" /><button class="text-button" id="select-all-recipients" type="button">Görünenleri seç</button><button class="text-button" id="clear-recipients" type="button">Seçimi temizle</button></div><div id="announcement-recipients" class="recipient-list" aria-label="Kayıtlı yarışmacılar"></div><p class="recipient-selection-count" id="recipient-selection-count" role="status">0 alıcı seçildi</p></fieldset>
-              <div class="custom-recipient-picker field-wide"><button class="text-button custom-recipient-toggle" id="toggle-custom-recipient" type="button" aria-expanded="false" aria-controls="custom-recipient-panel">+ Özel e-posta ekle</button><div class="custom-recipient-panel" id="custom-recipient-panel" hidden><label class="custom-recipient-label" for="custom-recipient-input">E-posta adresi</label><div class="custom-recipient-entry"><input id="custom-recipient-input" type="search" inputmode="email" autocomplete="email" placeholder="ornek@eposta.com yazın" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="custom-recipient-suggestions" /><div class="custom-recipient-suggestions" id="custom-recipient-suggestions" role="listbox" hidden></div></div><div class="custom-recipient-chips" id="custom-recipient-chips" aria-label="Eklenen özel e-posta adresleri"></div></div></div>
+              <fieldset class="recipient-picker field-wide"><legend>Alıcılar <i>*</i></legend><label class="send-all-toggle" for="announcement-send-all"><input id="announcement-send-all" type="checkbox" /><span class="send-all-switch" aria-hidden="true"></span><span class="send-all-copy"><strong>Tümüne yolla</strong><small>Bildirim izni veren tüm kayıtlı yarışmacılara gönder</small></span></label><div class="individual-recipient-picker" id="individual-recipient-picker"><div class="recipient-picker-tools"><input id="recipient-search" type="search" placeholder="İsim veya e-posta ara" aria-label="Alıcı ara" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="announcement-recipients" /><div id="announcement-recipients" class="recipient-list" role="listbox" aria-label="Arama sonuçları" hidden></div></div><div class="selected-recipient-list" id="selected-announcement-recipients" aria-label="Seçilen alıcılar"></div></div><p class="recipient-selection-count" id="recipient-selection-count" role="status">0 alıcı seçildi</p></fieldset>
               <label class="field"><span>Konu <i>*</i></span><input name="subject" maxlength="120" required placeholder="Örn. Münazara yarışması tarih bilgisi" /></label>
               <label class="field"><span>Etkinlik tarihi ve saati</span><input name="eventAt" type="datetime-local" /></label>
               <label class="field"><span>Gönderim zamanı <small>(boş bırakılırsa hemen gönderilir)</small></span><input name="scheduledAt" type="datetime-local" /></label>
@@ -157,6 +156,6 @@
       <div id="team-details-status" class="team-details-status" role="status" aria-live="polite"></div>
       <div id="team-details-actions" class="team-details-actions"></div>
     </dialog>
-    <script type="module" src="../app.js?v=25"></script>
+    <script type="module" src="../app.js?v=27"></script>
   </body>
 </html>
