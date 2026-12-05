@@ -489,28 +489,6 @@ function handleAnnouncement(): never
     }
 }
 
-function handleTestEmail(): never
-{
-    if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
-    if (!emailSenderReady()) respond(['error' => 'Gönderici e-posta ve Resend API anahtarı yapılandırılmamış.'], 503);
-    $email = strtolower(trim((string)(requestBody()['email'] ?? '')));
-    if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) respond(['error' => 'Geçerli bir e-posta adresi girin.'], 400);
-    try {
-        $result = resendRequest('/emails', [
-            'from' => $config['EMAIL_FROM'],
-            'to' => [$email],
-            'subject' => 'Münazara Topluluğu e-posta gönderim testi',
-            'html' => '<p>Bu, Selçuk Üniversitesi Münazara Topluluğu başvuru sistemi için deneme e-postasıdır.</p>',
-            'text' => 'Bu, Selçuk Üniversitesi Münazara Topluluğu başvuru sistemi için deneme e-postasıdır.',
-        ]);
-        if (empty($result['id'])) throw new RuntimeException('Resend did not return a message ID.');
-        respond(['ok' => true, 'id' => $result['id'] ?? 'başarılı']);
-    } catch (Throwable $error) {
-        error_log('Test email failed: ' . $error->getMessage());
-        respond(['error' => 'Deneme e-postası gönderilemedi. Resend anahtarını ve gönderici adresinin doğrulandığını kontrol edin.'], 502);
-    }
-}
-
 function handleDraw(): never
 {
     if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
@@ -612,9 +590,8 @@ try {
         requireAdmin();
         if ($path === '/api/admin/entries' && $method === 'GET') {
             $entries = db()->query('SELECT t.id AS teamId, t.name AS teamName, COUNT(r.id) AS participantCount, DATE_FORMAT(MIN(r.created_at), "%Y-%m-%d %H:%i:%s") AS createdAt FROM teams t LEFT JOIN registrations r ON r.team_id = t.id GROUP BY t.id, t.name ORDER BY t.name')->fetchAll();
-            respond(['entries' => $entries, 'emailConfigured' => emailReady()]);
+            respond(['entries' => $entries]);
         }
-        if ($path === '/api/admin/test-email' && $method === 'POST') handleTestEmail();
         if ($path === '/api/admin/announcements' && $method === 'POST') handleAnnouncement();
         if ($path === '/api/admin/draw' && $method === 'POST') handleDraw();
         if ($method === 'DELETE' && preg_match('#^/api/admin/teams/(\d+)$#', $path, $match)) handleDeleteTeam((int)$match[1]);

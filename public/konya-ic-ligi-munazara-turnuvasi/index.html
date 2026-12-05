@@ -100,12 +100,6 @@
           <section class="email-announcements" aria-labelledby="email-announcements-title">
             <div class="section-kicker"><span>E-POSTA</span> YARIŞMACI BİLGİLENDİRMESİ</div>
             <h3 id="email-announcements-title">Tarih ve duyuru gönder</h3>
-            <p class="email-status" id="email-status" role="status"></p>
-            <form id="test-email-form" class="announcement-form test-email-form">
-              <label class="field"><span>Deneme e-postası adresi</span><input name="email" type="email" required placeholder="Kendi e-posta adresiniz" /></label>
-              <button class="outline-button" type="submit" id="test-email-submit">Deneme e-postası gönder</button>
-              <p class="email-status" id="test-email-status" role="status"></p>
-            </form>
             <form id="announcement-form" class="announcement-form">
               <label class="field"><span>Konu <i>*</i></span><input name="subject" maxlength="120" required placeholder="Örn. Münazara yarışması tarih bilgisi" /></label>
               <label class="field"><span>Etkinlik tarihi ve saati</span><input name="eventAt" type="datetime-local" /></label>
@@ -147,6 +141,6 @@
       <div class="delete-dialog-actions"><button class="outline-button" id="cancel-team-delete" type="button">Vazgeç</button><button class="submit-button" id="confirm-team-delete" type="button"><span>Takımı sil</span></button></div>
     </dialog>
     <div class="delete-team-toast" id="delete-team-success" role="status" aria-live="polite" hidden></div>
-    <script type="module" src="/app.js?v=18"></script>
+    <script type="module" src="/app.js?v=19"></script>
   </body>
 </html>

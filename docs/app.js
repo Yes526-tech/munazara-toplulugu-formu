@@ -217,9 +217,6 @@ async function loadAdminEntries() {
   try {
     const [data, stats, drawData] = await Promise.all([api("/api/admin/entries"), api("/api/teams"), api("/api/draw")]);
     adminEntries = data.entries;
-    $("#email-status").textContent = data.emailConfigured
-      ? "E-posta servisi hazır. Duyurular kayıt sırasında e-posta bildirimini kabul eden yarışmacılara gider."
-      : "Duyuru göndermek için Resend API anahtarı, doğrulanmış gönderici adresi ve segment kimliği yapılandırılmalı.";
     registrationStats = stats;
     currentDraw = drawData.draw;
     renderStats();
@@ -242,20 +239,6 @@ async function loadAdminEntries() {
     }
   }
 }
-$("#test-email-form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const testForm = event.currentTarget;
-  const button = $("#test-email-submit");
-  const status = $("#test-email-status");
-  button.disabled = true;
-  status.textContent = "Gönderiliyor…";
-  try {
-    const result = await api("/api/admin/test-email", { method: "POST", body: JSON.stringify({ email: testForm.elements.email.value }) });
-    status.textContent = `Deneme e-postası gönderildi. İleti kimliği: ${result.id}`;
-  } catch (error) { status.textContent = error.message; }
-  finally { button.disabled = false; }
-});
-
 $("#announcement-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -271,7 +254,7 @@ $("#announcement-form").addEventListener("submit", async (event) => {
   }
   const scheduledAt = scheduleDate ? scheduleDate.toISOString() : "";
   const when = scheduledAt ? ` ${values.scheduledAt.replace("T", " ")} tarihinde` : " hemen";
-  if (!window.confirm(`Bu duyuru, e-posta bildirimi almayı kabul eden yarışmacılara${when} gönderilecek. Devam edilsin mi?`)) return;
+  if (!window.confirm(`Bu duyuru, kayıtlı yarışmacıların e-posta adreslerine${when} gönderilecek. Devam edilsin mi?`)) return;
   button.disabled = true;
   button.querySelector("span").textContent = "Gönderiliyor…";
   try {
