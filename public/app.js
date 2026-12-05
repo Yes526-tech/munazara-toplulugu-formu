@@ -142,7 +142,7 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-const adminDialog = $("#admin-dialog");
+const adminLogin = $("#admin-login");
 $("#request-admin-code").addEventListener("click", async (event) => {
   const button = event.currentTarget;
   const status = $("#admin-code-status");
@@ -172,7 +172,7 @@ $("#admin-login-form").addEventListener("submit", async (event) => {
   button.disabled = true;
   try {
     await api("/api/admin/login", { method: "POST", body: JSON.stringify({ code: code.value }) });
-    adminDialog.close();
+    adminLogin.hidden = true;
     code.value = "";
     $("#admin-code-status").textContent = "";
     await loadAdminEntries();
@@ -193,13 +193,18 @@ async function loadAdminEntries() {
     renderAdminEntries();
     renderDrawConsole();
     renderDrawResults(currentDraw, $("#draw-results"));
+    adminLogin.hidden = true;
     $("#admin-panel").hidden = false;
     $("#admin-panel").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (error) {
     if (error.message.includes("oturumu")) {
-      adminDialog.showModal();
+      $("#admin-panel").hidden = true;
+      adminLogin.hidden = false;
       showAlert("Oturumunuz sona erdi. Yeniden giriş yapın.", $("#login-alert"));
-    } else showAlert(error.message);
+    } else {
+      adminLogin.hidden = false;
+      showAlert(error.message, $("#login-alert"));
+    }
   }
 }
 $("#test-email-form").addEventListener("submit", async (event) => {
@@ -313,7 +318,15 @@ $("#admin-logout").addEventListener("click", async () => {
   finally {
     $("#admin-panel").hidden = true;
     adminEntries = [];
-    if (adminRoute) adminDialog.showModal();
+    if (adminRoute) {
+      $("#admin-code-field").hidden = true;
+      $("#admin-code-field input").required = false;
+      $("#admin-code-field input").value = "";
+      $("#verify-admin-code").hidden = true;
+      $("#admin-code-status").textContent = "";
+      $("#login-alert").hidden = true;
+      adminLogin.hidden = false;
+    }
   }
 });
 const privacyDialog = $("#privacy-dialog");
@@ -354,6 +367,8 @@ if (adminRoute) {
   document.body.classList.add("admin-route");
   const routeLink = $("#admin-open");
   routeLink.href = adminSubdomain ? "https://selcukmunazaratoplulugu.com.tr/" : "/";
-  routeLink.innerHTML = '<span aria-hidden="true">←</span> Başvuru sayfası';
+  routeLink.innerHTML = '<span aria-hidden="true">←</span> Ana sayfa';
+  $(".brand-logos").href = routeLink.href;
+  adminLogin.hidden = false;
   loadAdminEntries();
 } else refreshPublicData();

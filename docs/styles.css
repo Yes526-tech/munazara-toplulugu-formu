@@ -141,9 +141,15 @@ body .field input:user-invalid{border-color:var(--red)}
 @media(max-width:480px){.consent-list .privacy-check{align-items:flex-start;padding:3px 0}.privacy-dialog-actions .submit-button{width:100%;justify-content:center}}
 .brand-logos,.admin-open{text-decoration:none}
 body.admin-route .hero,body.admin-route .registration-layout,body.admin-route .public-draw-results,body.admin-route .closing-band,body.admin-route .footer{display:none!important}
-body.admin-route main{min-height:calc(100vh - 128px)}
-body.admin-route .admin-panel{display:block;padding-top:38px}
-@media(max-width:650px){body.admin-route main{min-height:calc(100vh - 88px)}body.admin-route .admin-panel{padding-top:28px}}
+body.admin-route main{min-height:calc(100vh - 128px);display:flex;flex-direction:column}
+body.admin-route .admin-login:not([hidden]){display:block;width:min(460px,100%);margin:9vh auto 38px;padding:34px;background:var(--white);border:1px solid #e7e5dd;box-shadow:var(--shadow)}
+body.admin-route .admin-login[hidden]{display:none!important}
+body.admin-route .admin-login h1{font:600 32px/1.2 var(--serif);letter-spacing:-.03em;margin:13px 0 8px}
+body.admin-route .admin-login>.submit-button{width:100%}
+body.admin-route .admin-login .login-form .submit-button{width:100%}
+body.admin-route .admin-panel:not([hidden]){display:block;padding-top:38px}
+body.admin-route .admin-panel[hidden]{display:none!important}
+@media(max-width:650px){body.admin-route main{min-height:calc(100vh - 88px)}body.admin-route .admin-panel{padding-top:28px}body.admin-route .admin-login:not([hidden]){margin:6vh auto 28px;padding:25px 20px}body.admin-route .admin-login h1{font-size:28px}}
 .email-announcements{margin:28px 0 34px;padding:24px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .email-announcements h3{font:600 22px/1.2 var(--serif);margin:10px 0 8px}
 .email-status{font-size:10px;color:#72746c;margin:0 0 18px}

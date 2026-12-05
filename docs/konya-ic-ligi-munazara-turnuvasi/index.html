@@ -7,12 +7,12 @@
     <meta name="description" content="Konya İç Ligi Münazara Turnuvası takım başvuru formu." />
     <title>Konya İç Ligi Münazara Turnuvası Formu</title>
     <link rel="icon" href="../favicon.svg?v=3" type="image/svg+xml" />
-    <link rel="stylesheet" href="../styles.css?v=11" />
+    <link rel="stylesheet" href="../styles.css?v=12" />
   </head>
   <body>
     <div class="page-shell">
       <header class="topbar">
-        <a class="brand-logos" href="../" aria-label="Başvuru sayfasına dön">
+        <a class="brand-logos" href="../" aria-label="Ana sayfaya dön">
           <img class="nav-club-logo" src="../assets/munazara-toplulugu.jpeg" alt="Münazara Topluluğu logosu" />
           <img class="nav-university-logo" src="../assets/selcuk-universitesi.svg" alt="Selçuk Üniversitesi logosu" />
         </a>
@@ -85,6 +85,15 @@
         </section>
         <section class="public-draw-results" id="public-draw-results" hidden aria-labelledby="public-draw-title"></section>
 
+        <section class="admin-login" id="admin-login" hidden aria-labelledby="admin-login-title">
+          <div class="section-kicker"><span>YÖNETİM</span> GÜVENLİ GİRİŞ</div>
+          <h1 id="admin-login-title">Yönetici girişi</h1>
+          <p class="dialog-copy">Yönetici posta kutunuza tek kullanımlık giriş kodu gönderin. E-posta adresi bu ekranda gösterilmez.</p>
+          <button class="submit-button" id="request-admin-code" type="button"><span>Giriş kodu gönder</span><span aria-hidden="true">↗</span></button>
+          <p class="email-status" id="admin-code-status" role="status" aria-live="polite"></p>
+          <form id="admin-login-form" class="login-form"><label class="field" id="admin-code-field" hidden><span>6 haneli giriş kodu</span><input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" /></label><div class="form-alert" id="login-alert" role="alert" hidden></div><button class="submit-button" id="verify-admin-code" type="submit" hidden><span>Panele giriş yap</span><span aria-hidden="true">↗</span></button></form>
+        </section>
+
         <section class="admin-panel" id="admin-panel" hidden aria-labelledby="admin-title">
           <div class="admin-panel-head"><div><div class="section-kicker"><span>YÖNETİM</span> KAYITLAR VE KURA</div><h2 id="admin-title">Başvurular</h2></div><div class="admin-actions"><button class="outline-button" id="export-csv" type="button">CSV indir ↓</button><button class="text-button" id="admin-logout" type="button">Oturumu kapat</button></div></div>
           <div class="admin-summary" id="admin-summary"></div>
@@ -117,14 +126,6 @@
       <footer class="footer"><a href="#privacy" id="footer-privacy">KVKK Aydınlatma Metni</a><span>Made by Ceylin Karabacak</span></footer>
     </div>
 
-    <dialog id="admin-dialog" class="dialog" aria-labelledby="admin-dialog-title">
-      <form method="dialog"><button class="dialog-close" aria-label="Kapat">×</button></form>
-      <div class="section-kicker"><span>YÖNETİM</span> GÜVENLİ GİRİŞ</div><h2 id="admin-dialog-title">Tekrar hoş geldiniz.</h2><p class="dialog-copy">Yönetici posta kutusuna tek kullanımlık bir giriş kodu gönderin. E-posta adresi bu ekranda gösterilmez.</p>
-      <button class="submit-button" id="request-admin-code" type="button"><span>Giriş kodu gönder</span><span aria-hidden="true">↗</span></button>
-      <p class="email-status" id="admin-code-status" role="status" aria-live="polite"></p>
-      <form id="admin-login-form" class="login-form"><label class="field" id="admin-code-field" hidden><span>6 haneli giriş kodu</span><input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" minlength="6" maxlength="6" /></label><div class="form-alert" id="login-alert" role="alert" hidden></div><button class="submit-button" id="verify-admin-code" type="submit" hidden><span>Panele giriş yap</span><span aria-hidden="true">↗</span></button></form>
-    </dialog>
-
     <dialog id="privacy-dialog" class="dialog privacy-dialog" aria-labelledby="privacy-dialog-title">
       <form method="dialog"><button class="dialog-close" aria-label="Kapat">×</button></form>
       <div class="section-kicker"><span>BİLGİLENDİRME</span> KİŞİSEL VERİLER</div><h2 id="privacy-dialog-title">KVKK Aydınlatma Metni</h2>
@@ -137,6 +138,6 @@
       <div class="privacy-copy"><p>Alerjiniz veya gıda intoleransınız varsa yemekleri tüketmeden önce organizasyona bildiriniz ve içeriklerini kontrol ediniz. Yemeklerde alerjen bulunabilir; özel beslenme ihtiyaçlarının karşılanacağı garanti edilemez. Organizasyon, yemek kaynaklı alerjik reaksiyonlar için sorumluluk kabul etmez.</p></div>
       <div class="privacy-dialog-actions"><button class="submit-button" id="food-disclaimer-read-confirm" type="button"><span>Okudum, onay kutusuna dön</span><span aria-hidden="true">↗</span></button></div>
     </dialog>
-    <script type="module" src="../app.js?v=6"></script>
+    <script type="module" src="../app.js?v=7"></script>
   </body>
 </html>
