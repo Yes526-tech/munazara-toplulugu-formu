@@ -20,9 +20,8 @@ Options -Indexes
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
 
-  # Send API routes and the admin URL through the PHP router.
+  # Send API routes through the PHP router.
   RewriteRule ^api(?:/.*)?$ router.php [L,QSA]
-  RewriteRule ^yonetici/?$ router.php [L,QSA]
 </IfModule>
 
 <FilesMatch "^(?:\.htaccess|router\.php)$">

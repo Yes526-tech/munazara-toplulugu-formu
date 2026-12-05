@@ -10,7 +10,7 @@ let adminEntries = [];
 let currentDraw = null;
 let submissionInProgress = false;
 const adminSubdomain = location.hostname.toLowerCase() === "admin.selcukmunazaratoplulugu.com.tr";
-const adminRoute = adminSubdomain || /^\/yonetici\/?$/.test(location.pathname);
+const adminRoute = adminSubdomain;
 
 const $ = (selector) => document.querySelector(selector);
 const form = $("#registration-form");

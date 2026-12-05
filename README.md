@@ -20,7 +20,7 @@ Yerelde çalıştırmak için PHP ve MySQL ayarlarını yaptıktan sonra:
 php -S 127.0.0.1:8000 -t public public/router.php
 ```
 
-Başvuru formu `http://127.0.0.1:8000`, yönetici paneli `http://127.0.0.1:8000/yonetici` adresindedir.
+Başvuru formu `http://127.0.0.1:8000` adresindedir. Yönetici paneli `admin.selcukmunazaratoplulugu.com.tr` alt alan adında sunulur.
 
 ## E-posta bildirimleri
 

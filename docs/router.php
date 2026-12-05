@@ -11,10 +11,6 @@ if ($host === 'admin.selcukmunazaratoplulugu.com.tr' && $path === '/') {
     readfile(__DIR__ . '/konya-ic-ligi-munazara-turnuvasi/index.html');
     return true;
 }
-if (preg_match('#^/yonetici/?$#', $path)) {
-    readfile(__DIR__ . '/konya-ic-ligi-munazara-turnuvasi/index.html');
-    return true;
-}
 $file = __DIR__ . $path;
 if ($path !== '/' && is_file($file)) return false;
 http_response_code(404);
