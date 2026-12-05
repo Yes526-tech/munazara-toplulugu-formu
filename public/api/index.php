@@ -289,11 +289,11 @@ function sendRegistrationConfirmation(string $teamName, array $participants): ar
     if (!emailSenderReady()) return ['sent' => 0, 'configured' => false];
     $emails = [];
     foreach ($participants as $person) {
-        $message = 'Merhaba ' . $person['fullName'] . ",\n\n" . $teamName . ' takımının iki yarışmacılı başvurusu başarıyla kaydedildi. Yarışma tarihi, saati ve organizasyonla ilgili bilgilendirmeler bu e-posta adresine gönderilecektir.' . "\n\nSelçuk Üniversitesi Münazara Topluluğu";
+        $message = 'Merhaba ' . $person['fullName'] . ",\n\n" . $teamName . " takımının başvurusu başarıyla kaydedildi.\n\nTeşekkür ederiz. En yakın zamanda sizi aramızda görmeyi sabırsızlıkla bekliyoruz. Turnuvanın kesin tarihleri ve diğer ayrıntılar netleştiğinde bu e-posta adresine bilgilendirme göndereceğiz.\n\nSelçuk Üniversitesi Münazara Topluluğu";
         $emails[] = [
             'from' => $config['EMAIL_FROM'], 'to' => [$person['email']],
-            'subject' => 'Münazara Topluluğu takım başvurunuz alındı',
-            'html' => '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#262720;line-height:1.7"><p>Merhaba ' . html($person['fullName']) . ',</p><h1 style="font-size:24px">Başvurunuz alındı</h1><p><strong>' . html($teamName) . '</strong> takımının iki yarışmacılı başvurusu başarıyla kaydedildi.</p><p>Yarışma tarihi, saati ve organizasyonla ilgili bilgilendirmeler bu e-posta adresine gönderilecektir.</p><p>Selçuk Üniversitesi Münazara Topluluğu</p></div>',
+            'subject' => 'Konya İç Ligi Münazara Turnuvası başvurunuz alındı',
+            'html' => '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#262720;line-height:1.7"><p>Merhaba ' . html($person['fullName']) . ',</p><h1 style="font-size:24px">Başvurunuz alındı</h1><p><strong>' . html($teamName) . '</strong> takımının başvurusu başarıyla kaydedildi.</p><p>Teşekkür ederiz. En yakın zamanda sizi aramızda görmeyi sabırsızlıkla bekliyoruz.</p><p>Turnuvanın kesin tarihleri ve diğer ayrıntılar netleştiğinde bu e-posta adresine bilgilendirme göndereceğiz.</p><p>Selçuk Üniversitesi Münazara Topluluğu</p></div>',
             'text' => $message,
         ];
         if (!empty($config['EMAIL_REPLY_TO'])) $emails[array_key_last($emails)]['reply_to'] = $config['EMAIL_REPLY_TO'];

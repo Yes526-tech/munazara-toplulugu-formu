@@ -8,6 +8,7 @@ const classNames = { hazirlik: "Hazırlık", 1: "1. sınıf", 2: "2. sınıf", 3
 let registrationStats = null;
 let adminEntries = [];
 let currentDraw = null;
+let submissionInProgress = false;
 const adminSubdomain = location.hostname.toLowerCase() === "admin.selcukmunazaratoplulugu.com.tr";
 const adminRoute = adminSubdomain || /^\/yonetici\/?$/.test(location.pathname);
 
@@ -34,7 +35,7 @@ function showAlert(message, target = formAlert) { target.textContent = message; 
 
 function updateSubmitState() {
   if (!submitButton) return;
-  submitButton.disabled = Boolean(currentDraw) || !form.checkValidity() || consentCheckboxes.some((checkbox) => !checkbox.checked);
+  submitButton.disabled = Boolean(currentDraw) || submissionInProgress;
   submitButton.querySelector("span").textContent = currentDraw ? "Başvurular kapandı" : "Takım başvurusunu gönder";
 }
 
@@ -81,7 +82,8 @@ async function refreshPublicData() {
     renderDrawResults(currentDraw, $("#public-draw-results"));
   } catch {
     $("#group-count").textContent = "0";
-    submitButton.disabled = true;
+    currentDraw = null;
+    updateSubmitState();
   }
 }
 
@@ -122,20 +124,22 @@ form.addEventListener("submit", async (event) => {
     foodDisclaimerAccepted: foodDisclaimerCheckboxes.map((checkbox) => checkbox.checked),
     emailUpdatesAccepted: [$("#p1-email-updates-accepted").checked, $("#p2-email-updates-accepted").checked],
   };
+  submissionInProgress = true;
   submitButton.disabled = true;
   submitButton.querySelector("span").textContent = "Gönderiliyor…";
   try {
     const result = await api("/api/register", { method: "POST", body: JSON.stringify(registration) });
     form.hidden = true;
     $("#success-panel p").textContent = result.emailNotifications?.sent === 2
-      ? "Başvuru kaydedildi. İki yarışmacıya da onay e-postası gönderildi."
+      ? "Teşekkür ederiz. En yakın zamanda sizi aramızda görmek isteriz. Turnuva tarihleri netleştiğinde e-posta ile bilgilendirileceksiniz."
       : result.emailNotifications?.failed
-        ? "Başvuru kaydedildi; e-posta gönderimi tamamlanamadı. Organizasyonla iletişime geçin."
-        : "Başvuru kaydedildi. E-posta servisi yapılandırıldığında bildirimler gönderilecek.";
+        ? "Başvurunuz alındı; ancak bilgilendirme e-postaları gönderilemedi. Lütfen organizasyonla iletişime geçin."
+        : "Başvurunuz alındı. E-posta bilgilendirmesi henüz etkin değil; organizasyonla iletişime geçin.";
     $("#success-panel").hidden = false;
     await refreshPublicData();
     $("#success-panel").scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (error) {
+    submissionInProgress = false;
     showAlert(error.message);
     updateSubmitState();
     await refreshPublicData();
