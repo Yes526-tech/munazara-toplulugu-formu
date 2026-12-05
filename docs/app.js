@@ -273,7 +273,7 @@ function renderAdminEntries() {
     <td><button class="delete-entry" type="button" data-delete-team="${Number(entry.teamId)}" aria-label="${escapeHTML(entry.teamName)} takımını sil" ${currentDraw ? "disabled" : ""}>Takımı sil</button></td>
   </tr>`).join("");
   body.querySelectorAll("[data-delete-team]").forEach((button) => button.addEventListener("click", async () => {
-    const entry = adminEntries.find((item) => item.teamId === Number(button.dataset.deleteTeam));
+    const entry = adminEntries.find((item) => Number(item.teamId) === Number(button.dataset.deleteTeam));
     if (!entry || !window.confirm(`${entry.teamName} takımının iki yarışmacı kaydını da silmek istiyor musunuz?`)) return;
     const success = $("#delete-team-success");
     const failure = $("#delete-team-error");
