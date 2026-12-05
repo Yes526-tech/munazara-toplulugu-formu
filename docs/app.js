@@ -16,8 +16,10 @@ let currentDraw = null;
 let submissionInProgress = false;
 const adminSubdomain = location.hostname.toLowerCase() === "admin.selcukmunazaratoplulugu.com.tr";
 const adminRoute = adminSubdomain;
-const adminIdleTimeoutMs = 30 * 60 * 1000;
-let adminIdleTimer = 0;
+const adminSessionTimeoutMs = 15 * 60 * 1000;
+let adminSessionTimer = 0;
+let adminSessionCountdownInterval = 0;
+let adminIdleDeadline = 0;
 
 const $ = (selector) => document.querySelector(selector);
 const form = $("#registration-form");
@@ -40,13 +42,33 @@ async function api(path, options = {}) {
 }
 function showAlert(message, target = formAlert) { target.textContent = message; target.hidden = false; }
 function clearAdminIdleTimer() {
-  window.clearTimeout(adminIdleTimer);
-  adminIdleTimer = 0;
+  window.clearTimeout(adminSessionTimer);
+  window.clearInterval(adminSessionCountdownInterval);
+  adminSessionTimer = 0;
+  adminSessionCountdownInterval = 0;
+  adminIdleDeadline = 0;
+  const countdown = $("#admin-session-countdown");
+  if (countdown) {
+    countdown.textContent = "";
+    countdown.classList.remove("is-warning");
+  }
 }
-function resetAdminIdleTimer() {
+function updateAdminSessionCountdown() {
+  const countdown = $("#admin-session-countdown");
+  if (!countdown || !adminIdleDeadline) return;
+  const secondsLeft = Math.max(0, Math.ceil((adminIdleDeadline - Date.now()) / 1000));
+  const minutes = Math.floor(secondsLeft / 60).toString().padStart(2, "0");
+  const seconds = (secondsLeft % 60).toString().padStart(2, "0");
+  countdown.textContent = `Oturum sonlanmasına ${minutes}:${seconds}`;
+  countdown.classList.toggle("is-warning", secondsLeft <= 120);
+}
+function startAdminSessionTimer(expiresAtSeconds) {
   if (!adminRoute || !adminLogin || !adminLogin.hidden) return;
   clearAdminIdleTimer();
-  adminIdleTimer = window.setTimeout(async () => {
+  adminIdleDeadline = Number(expiresAtSeconds) * 1000 || Date.now() + adminSessionTimeoutMs;
+  updateAdminSessionCountdown();
+  adminSessionCountdownInterval = window.setInterval(updateAdminSessionCountdown, 1000);
+  adminSessionTimer = window.setTimeout(async () => {
     try { await api("/api/admin/logout", { method: "POST", body: "{}" }); } catch {}
     clearAdminIdleTimer();
     $("#admin-panel").hidden = true;
@@ -58,10 +80,7 @@ function resetAdminIdleTimer() {
     $("#admin-code-status").textContent = "";
     adminLogin.hidden = false;
     showAlert("Güvenlik için oturum kapatıldı. Yeniden giriş kodu isteyin.", $("#login-alert"));
-  }, adminIdleTimeoutMs);
-}
-for (const activity of ["pointerdown", "keydown", "touchstart"]) {
-  window.addEventListener(activity, resetAdminIdleTimer, { passive: true });
+  }, Math.max(0, adminIdleDeadline - Date.now()));
 }
 
 function updateSubmitState() {
@@ -237,7 +256,7 @@ async function loadAdminEntries() {
       : "E-posta gönderimi için sunucudaki app-config.php dosyasında RESEND_API_KEY ve doğrulanmış EMAIL_FROM ayarları gerekli.";
     adminLogin.hidden = true;
     $("#admin-panel").hidden = false;
-    resetAdminIdleTimer();
+    startAdminSessionTimer(data.sessionExpiresAt);
     $("#admin-panel").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (error) {
     if (error.message.includes("oturumu")) {

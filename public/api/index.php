@@ -184,7 +184,12 @@ function requireAdmin(): void
     startAdminSession();
     $now = time();
     $lastActivity = (int)($_SESSION['last_activity'] ?? 0);
-    if (($_SESSION['admin'] ?? false) !== true || (int)($_SESSION['expires_at'] ?? 0) < $now || $lastActivity < $now - 1800) {
+    $expiresAt = (int)($_SESSION['expires_at'] ?? 0);
+    if (($_SESSION['admin'] ?? false) === true && $expiresAt > $now + 900) {
+        $expiresAt = $now + 900;
+        $_SESSION['expires_at'] = $expiresAt;
+    }
+    if (($_SESSION['admin'] ?? false) !== true || $expiresAt < $now || $lastActivity < $now - 900) {
         destroyAdminSession();
         respond(['error' => 'Yönetici oturumunun süresi doldu. E-posta koduyla yeniden giriş yapın.'], 401);
     }
@@ -713,7 +718,7 @@ try {
         session_regenerate_id(true);
         unset($_SESSION['admin_code_hash'], $_SESSION['admin_code_expires'], $_SESSION['admin_code_attempts']);
         $_SESSION['admin'] = true;
-        $_SESSION['expires_at'] = time() + 8 * 60 * 60;
+        $_SESSION['expires_at'] = time() + 15 * 60;
         $_SESSION['last_activity'] = time();
         respond(['ok' => true]);
     }
@@ -731,7 +736,7 @@ try {
             $overview = $pdo->query("SELECT COUNT(*) AS totalTeams, COALESCE(SUM(review_status = 'pending'), 0) AS pendingTeams, COALESCE(SUM(review_status = 'approved'), 0) AS approvedTeams, COALESCE(SUM(review_status = 'rejected'), 0) AS rejectedTeams FROM teams")->fetch();
             $overview['participants'] = (int)$pdo->query('SELECT COUNT(*) FROM registrations')->fetchColumn();
             $mealCounts = $pdo->query('SELECT meal_preference AS mealPreference, COUNT(*) AS count FROM registrations GROUP BY meal_preference')->fetchAll();
-            respond(['entries' => $entries, 'overview' => $overview, 'mealCounts' => $mealCounts, 'emailConfigured' => emailSenderReady()]);
+            respond(['entries' => $entries, 'overview' => $overview, 'mealCounts' => $mealCounts, 'emailConfigured' => emailSenderReady(), 'sessionExpiresAt' => (int)($_SESSION['expires_at'] ?? 0)]);
         }
         if ($path === '/api/admin/announcement-recipients' && $method === 'GET') {
             $recipients = db()->query('SELECT r.full_name AS fullName, r.email, t.name AS teamName FROM registrations r JOIN teams t ON t.id = r.team_id WHERE r.email_updates_accepted = 1 ORDER BY t.name, r.participant_number')->fetchAll();
