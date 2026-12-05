@@ -183,9 +183,10 @@ body.admin-route .admin-panel[hidden]{display:none!important}
 .outline-button .ui-icon{display:inline-block;vertical-align:middle;margin-left:5px}
 .privacy-check input:checked+.checkmark:after{content:"";width:5px;height:8px;border:solid #fff;border-width:0 1.5px 1.5px 0;transform:translateY(-1px) rotate(45deg)}
 @media(max-width:520px){.topbar .admin-open{gap:6px;padding:8px 10px;font-size:10px}}
-.field select,.participant-fields .field select{-webkit-appearance:none;-moz-appearance:none;appearance:none;padding:0 42px 0 14px;background-color:#fbfaf6;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23777971' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px;cursor:pointer}
-.field select:hover{border-color:#c9c3b8;background-color:#fffefa}
+.field select,.participant-fields .field select{-webkit-appearance:none;-moz-appearance:none;appearance:none;padding:0 42px 0 14px;background-color:var(--paper);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23777971' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px;cursor:pointer}
+.field select:hover{border-color:#c9c3b8;background-color:var(--paper)}
 .field select:required:invalid{color:#99958b}
-.field select option{background:#fffefa;color:#1e201e;font:400 12px var(--sans)}
+.field select option{background:var(--paper);color:#1e201e;font:400 12px var(--sans)}
 .field select option:disabled{color:#99958b}
-.field select:focus-visible{outline:3px solid #c23b2a1e;outline-offset:1px}
+.field select:focus{background-color:var(--paper)}
+.field select:focus-visible{background-color:var(--paper);outline:3px solid #c23b2a1e;outline-offset:1px}
