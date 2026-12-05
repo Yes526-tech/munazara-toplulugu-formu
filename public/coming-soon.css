@@ -9,3 +9,5 @@
 .launch-year{width:fit-content;display:flex;align-items:center;gap:8px;margin:20px auto 0;padding:8px 12px;border:1px solid #e6ddd3;border-radius:999px;background:#fffefa;color:var(--red);font-size:9px;font-weight:700;letter-spacing:.12em}.launch-year .ui-icon{width:14px;height:14px}
 .launch-year+.launch-copy{margin-top:18px}
 @media(max-width:600px){.launch-year{margin-top:17px;padding:7px 10px;font-size:8px}.launch-year+.launch-copy{margin-top:16px}}
+.launch-brand{display:flex;flex-direction:column;align-items:center;gap:5px}.launch-brand-note{display:flex;align-items:center;gap:6px;margin:0;color:var(--red);font-size:8px;font-weight:700;letter-spacing:.12em;white-space:nowrap}.launch-brand-note:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px #bd392a17}
+@media(max-width:600px){.launch-brand{gap:4px}.launch-brand-note{font-size:7px;letter-spacing:.1em}}
