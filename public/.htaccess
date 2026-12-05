@@ -25,6 +25,6 @@ Options -Indexes
   RewriteRule ^yonetici/?$ router.php [L,QSA]
 </IfModule>
 
-<FilesMatch "^(?:\.htaccess|router\.php)$">
+<FilesMatch "^\.htaccess$">
   Require all denied
 </FilesMatch>
