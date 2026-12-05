@@ -9,6 +9,7 @@ let registrationStats = null;
 let adminEntries = [];
 let announcementRecipients = [];
 const selectedAnnouncementEmails = new Set();
+const customAnnouncementEmails = new Set();
 let adminOverview = {};
 let mealCounts = {};
 let currentDraw = null;
@@ -266,8 +267,47 @@ function renderAnnouncementRecipients() {
 
 function updateAnnouncementRecipientCount() {
   const registeredCount = selectedAnnouncementEmails.size;
-  const customCount = String($("#announcement-form").elements.customRecipients.value || "").split(/[\s,;]+/).map((email) => email.trim()).filter(Boolean).length;
-  $("#recipient-selection-count").textContent = `${registeredCount + customCount} alıcı seçildi (${registeredCount} kayıtlı)`;
+  const recipientCount = new Set([...selectedAnnouncementEmails, ...customAnnouncementEmails]).size;
+  $("#recipient-selection-count").textContent = `${recipientCount} alıcı seçildi (${registeredCount} kayıtlı, ${customAnnouncementEmails.size} özel)`;
+}
+
+function renderCustomRecipientChips() {
+  const chips = $("#custom-recipient-chips");
+  chips.innerHTML = [...customAnnouncementEmails].map((email) => `<span class="custom-recipient-chip"><span>${escapeHTML(email)}</span><button type="button" data-remove-custom-email="${escapeHTML(email)}" aria-label="${escapeHTML(email)} adresini kaldır">×</button></span>`).join("");
+  updateAnnouncementRecipientCount();
+}
+
+function renderCustomRecipientSuggestion() {
+  const input = $("#custom-recipient-input");
+  const suggestion = $("#custom-recipient-suggestions");
+  const email = input.value.trim().toLowerCase();
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) && email.length <= 254;
+  suggestion.hidden = !email;
+  input.setAttribute("aria-expanded", String(Boolean(email)));
+  if (!email) {
+    suggestion.innerHTML = "";
+  } else if (!valid) {
+    suggestion.innerHTML = '<p class="custom-recipient-hint">Eklemek için tam bir e-posta adresi yazın.</p>';
+  } else if (customAnnouncementEmails.has(email)) {
+    suggestion.innerHTML = '<p class="custom-recipient-hint">Bu adres zaten özel alıcılara eklendi.</p>';
+  } else {
+    suggestion.innerHTML = `<button class="custom-recipient-suggestion" type="button" role="option" id="add-custom-recipient">${escapeHTML(email)} <span>Alıcı olarak ekle</span></button>`;
+  }
+}
+
+function addCustomAnnouncementEmail() {
+  const input = $("#custom-recipient-input");
+  const email = input.value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    renderCustomRecipientSuggestion();
+    input.focus();
+    return;
+  }
+  customAnnouncementEmails.add(email);
+  input.value = "";
+  renderCustomRecipientSuggestion();
+  renderCustomRecipientChips();
+  input.focus();
 }
 
 $("#recipient-search").addEventListener("input", renderAnnouncementRecipients);
@@ -277,10 +317,39 @@ $("#select-all-recipients").addEventListener("click", () => {
 });
 $("#clear-recipients").addEventListener("click", () => {
   selectedAnnouncementEmails.clear();
+  customAnnouncementEmails.clear();
   $("#announcement-recipients").querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = false; });
+  $("#custom-recipient-input").value = "";
+  $("#custom-recipient-panel").hidden = true;
+  $("#toggle-custom-recipient").setAttribute("aria-expanded", "false");
+  renderCustomRecipientChips();
+  renderCustomRecipientSuggestion();
   updateAnnouncementRecipientCount();
 });
-$("#announcement-form").elements.customRecipients.addEventListener("input", updateAnnouncementRecipientCount);
+$("#toggle-custom-recipient").addEventListener("click", () => {
+  const panel = $("#custom-recipient-panel");
+  const open = panel.hidden;
+  panel.hidden = !open;
+  $("#toggle-custom-recipient").setAttribute("aria-expanded", String(open));
+  if (open) $("#custom-recipient-input").focus();
+});
+$("#custom-recipient-input").addEventListener("input", renderCustomRecipientSuggestion);
+$("#custom-recipient-input").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === ",") {
+    event.preventDefault();
+    addCustomAnnouncementEmail();
+  }
+});
+$("#custom-recipient-suggestions").addEventListener("click", (event) => {
+  if (event.target.closest("#add-custom-recipient")) addCustomAnnouncementEmail();
+});
+$("#custom-recipient-chips").addEventListener("click", (event) => {
+  const button = event.target.closest("[data-remove-custom-email]");
+  if (!button) return;
+  customAnnouncementEmails.delete(button.dataset.removeCustomEmail);
+  renderCustomRecipientChips();
+  renderCustomRecipientSuggestion();
+});
 $("#announcement-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -289,7 +358,7 @@ $("#announcement-form").addEventListener("submit", async (event) => {
   alert.hidden = true;
   const values = Object.fromEntries(new FormData(form).entries());
   const selectedEmails = [...selectedAnnouncementEmails];
-  const customEmails = String(values.customRecipients || "").split(/[\s,;]+/).map((email) => email.trim().toLowerCase()).filter(Boolean);
+  const customEmails = [...customAnnouncementEmails];
   const recipients = [...new Set([...selectedEmails, ...customEmails])];
   if (!recipients.length) {
     alert.textContent = "Duyuru için en az bir kayıtlı alıcı seçin veya e-posta adresi yazın.";
@@ -319,6 +388,11 @@ $("#announcement-form").addEventListener("submit", async (event) => {
     });
     form.reset();
     selectedAnnouncementEmails.clear();
+    customAnnouncementEmails.clear();
+    $("#custom-recipient-input").value = "";
+    $("#custom-recipient-panel").hidden = true;
+    $("#toggle-custom-recipient").setAttribute("aria-expanded", "false");
+    renderCustomRecipientChips();
     renderAnnouncementRecipients();
     alert.textContent = result.scheduled ? `Duyuru ${result.sent} alıcı için planlandı.` : `Duyuru ${result.sent} alıcıya gönderildi.`;
     alert.hidden = false;
