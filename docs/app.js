@@ -185,6 +185,8 @@ form.addEventListener("submit", async (event) => {
         ? "Başvurunuz inceleme ve onay sürecinde; ancak bilgilendirme e-postaları gönderilemedi. Sonuç için organizasyon sizinle iletişime geçecek."
         : "Başvurunuz inceleme ve onay sürecinde. E-posta bilgilendirmesi henüz etkin değil; sonuç için organizasyonla iletişime geçin.";
     $("#success-panel").hidden = false;
+    const whatsappDialog = $("#registration-whatsapp-dialog");
+    if (whatsappDialog && typeof whatsappDialog.showModal === "function") whatsappDialog.showModal();
     await refreshPublicData();
     $("#success-panel").scrollIntoView({ behavior: "smooth", block: "center" });
   } catch (error) {
@@ -194,6 +196,10 @@ form.addEventListener("submit", async (event) => {
     await refreshPublicData();
   }
 });
+
+for (const closeButton of [$("#close-registration-whatsapp"), $("#later-registration-whatsapp")]) {
+  closeButton.addEventListener("click", () => $("#registration-whatsapp-dialog").close());
+}
 
 const adminLogin = $("#admin-login");
 $("#request-admin-code").addEventListener("click", async (event) => {

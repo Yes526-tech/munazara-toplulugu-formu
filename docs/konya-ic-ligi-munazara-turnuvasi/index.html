@@ -7,7 +7,7 @@
     <meta name="description" content="Konya İç Ligi Münazara Turnuvası takım başvuru formu." />
     <title>Konya İç Ligi Münazara Turnuvası Formu</title>
     <link rel="icon" href="../favicon.svg?v=5" type="image/svg+xml" />
-    <link rel="stylesheet" href="../styles.css?v=27" />
+    <link rel="stylesheet" href="../styles.css?v=29" />
   </head>
   <body>
     <div class="page-shell">
@@ -127,6 +127,14 @@
       <footer class="footer"><a href="#privacy" id="footer-privacy">KVKK Aydınlatma Metni</a><span>Made by Ceylin Karabacak</span></footer>
     </div>
 
+    <dialog id="registration-whatsapp-dialog" class="dialog whatsapp-join-dialog" aria-labelledby="registration-whatsapp-title">
+      <button class="dialog-close" id="close-registration-whatsapp" type="button" aria-label="Kapat"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      <div class="section-kicker"><span>BAŞVURU ALINDI</span> SIRADAKİ ADIM</div>
+      <h2 id="registration-whatsapp-title">Aramıza katılın</h2>
+      <p class="dialog-copy">Turnuva duyurularını ve güncel bilgileri takip etmek için WhatsApp grubumuza katılabilirsiniz.</p>
+      <a class="whatsapp-join-button" href="https://chat.whatsapp.com/1PtZ3uI9tdH8HnO3Y85Mqa?mode=ems_copy_t" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.4-4.7A8.5 8.5 0 1 1 20.5 11.7Z"/><path d="M8.3 7.8c.2-.4.4-.4.7-.4h.5c.2 0 .4.1.5.4l.8 1.8c.1.2.1.4-.1.6l-.6.7c-.2.2-.2.4-.1.6.6 1 1.4 1.8 2.5 2.3.2.1.4.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.8.9c.2.1.3.3.3.5 0 .3-.2 1.2-.7 1.6-.5.5-1.2.7-1.9.6-.8-.1-1.8-.5-3-1.2-1.5-.9-2.8-2.3-3.6-3.7-.7-1.2-.9-2.2-.8-3 .1-.4.7-1.2 1.1-1.5Z"/></svg><span>WhatsApp grubuna katıl</span><svg class="whatsapp-join-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+      <button class="text-button whatsapp-join-later" id="later-registration-whatsapp" type="button">Şimdi değil</button>
+    </dialog>
     <dialog id="privacy-dialog" class="dialog privacy-dialog" aria-labelledby="privacy-dialog-title">
       <form method="dialog"><button class="dialog-close" aria-label="Kapat"><svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form>
       <div class="section-kicker"><span>BİLGİLENDİRME</span> KİŞİSEL VERİLER</div><h2 id="privacy-dialog-title">KVKK Aydınlatma Metni</h2>
@@ -156,6 +164,6 @@
       <div id="team-details-status" class="team-details-status" role="status" aria-live="polite"></div>
       <div id="team-details-actions" class="team-details-actions"></div>
     </dialog>
-    <script type="module" src="../app.js?v=27"></script>
+    <script type="module" src="../app.js?v=28"></script>
   </body>
 </html>
