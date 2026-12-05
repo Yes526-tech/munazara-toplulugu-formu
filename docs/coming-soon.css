@@ -11,4 +11,5 @@
 .coming-soon-banner{width:100%;min-height:clamp(78px,11vw,132px);display:grid;place-items:center;padding:16px 22px;background:var(--ink);color:#fffefa;text-align:center}
 .coming-soon-banner span{font:600 clamp(28px,5.4vw,68px)/1.05 var(--serif);letter-spacing:-.035em}
 .launch-header img{width:76px;height:76px;border:0;border-radius:0;background:transparent;object-fit:contain;padding:0}
+.launch-header img:first-child{-webkit-clip-path:circle(45.3% at 50% 50%);clip-path:circle(45.3% at 50% 50%);object-fit:cover}
 @media(max-width:600px){.launch-year{margin-bottom:15px;padding:7px 12px;font-size:11px}.launch-year+.launch-kicker{margin-bottom:20px}.launch-header img{width:58px;height:58px}}
