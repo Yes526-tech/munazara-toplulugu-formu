@@ -7,6 +7,8 @@ const slots = [
 const classNames = { hazirlik: "Hazırlık", 1: "1. sınıf", 2: "2. sınıf", 3: "3. sınıf", 4: "4. sınıf", lisansustu: "Lisansüstü", diger: "Diğer" };
 let registrationStats = null;
 let adminEntries = [];
+let announcementRecipients = [];
+const selectedAnnouncementEmails = new Set();
 let adminOverview = {};
 let mealCounts = {};
 let currentDraw = null;
@@ -217,8 +219,9 @@ $("#admin-login-form").addEventListener("submit", async (event) => {
 
 async function loadAdminEntries() {
   try {
-    const [data, stats, drawData] = await Promise.all([api("/api/admin/entries"), api("/api/teams"), api("/api/draw")]);
+    const [data, stats, drawData, recipientData] = await Promise.all([api("/api/admin/entries"), api("/api/teams"), api("/api/draw"), api("/api/admin/announcement-recipients")]);
     adminEntries = data.entries;
+    announcementRecipients = recipientData.recipients || [];
     adminOverview = data.overview || {};
     mealCounts = Object.fromEntries((data.mealCounts || []).map((item) => [item.mealPreference, Number(item.count)]));
     registrationStats = stats;
@@ -227,6 +230,10 @@ async function loadAdminEntries() {
     renderAdminEntries();
     renderDrawConsole();
     renderDrawResults(currentDraw, $("#draw-results"));
+    renderAnnouncementRecipients();
+    $("#email-status").textContent = data.emailConfigured
+      ? "E-posta gönderimi hazır. Kayıtlı yarışmacıları seçin veya belirli adresleri elle ekleyin."
+      : "E-posta gönderimi için sunucudaki app-config.php dosyasında RESEND_API_KEY ve doğrulanmış EMAIL_FROM ayarları gerekli.";
     adminLogin.hidden = true;
     $("#admin-panel").hidden = false;
     resetAdminIdleTimer();
@@ -243,6 +250,37 @@ async function loadAdminEntries() {
     }
   }
 }
+
+function renderAnnouncementRecipients() {
+  const list = $("#announcement-recipients");
+  const search = $("#recipient-search").value.trim().toLocaleLowerCase("tr-TR");
+  const filtered = announcementRecipients.filter((person) => `${person.fullName} ${person.email} ${person.teamName}`.toLocaleLowerCase("tr-TR").includes(search));
+  list.innerHTML = filtered.length ? filtered.map((person) => `<label class="recipient-option"><input type="checkbox" value="${escapeHTML(person.email)}" ${selectedAnnouncementEmails.has(person.email) ? "checked" : ""}><span><strong>${escapeHTML(person.fullName)}</strong><small>${escapeHTML(person.email)} · ${escapeHTML(person.teamName)}</small></span></label>`).join("") : `<p class="recipient-empty">${announcementRecipients.length ? "Aramanızla eşleşen kayıt yok." : "Henüz e-posta bildirimi izni veren kayıt bulunmuyor."}</p>`;
+  list.querySelectorAll('input[type="checkbox"]').forEach((input) => input.addEventListener("change", () => {
+    if (input.checked) selectedAnnouncementEmails.add(input.value);
+    else selectedAnnouncementEmails.delete(input.value);
+    updateAnnouncementRecipientCount();
+  }));
+  updateAnnouncementRecipientCount();
+}
+
+function updateAnnouncementRecipientCount() {
+  const registeredCount = selectedAnnouncementEmails.size;
+  const customCount = String($("#announcement-form").elements.customRecipients.value || "").split(/[\s,;]+/).map((email) => email.trim()).filter(Boolean).length;
+  $("#recipient-selection-count").textContent = `${registeredCount + customCount} alıcı seçildi (${registeredCount} kayıtlı)`;
+}
+
+$("#recipient-search").addEventListener("input", renderAnnouncementRecipients);
+$("#select-all-recipients").addEventListener("click", () => {
+  $("#announcement-recipients").querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = true; selectedAnnouncementEmails.add(input.value); });
+  updateAnnouncementRecipientCount();
+});
+$("#clear-recipients").addEventListener("click", () => {
+  selectedAnnouncementEmails.clear();
+  $("#announcement-recipients").querySelectorAll('input[type="checkbox"]').forEach((input) => { input.checked = false; });
+  updateAnnouncementRecipientCount();
+});
+$("#announcement-form").elements.customRecipients.addEventListener("input", updateAnnouncementRecipientCount);
 $("#announcement-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -250,6 +288,19 @@ $("#announcement-form").addEventListener("submit", async (event) => {
   const button = $("#announcement-submit");
   alert.hidden = true;
   const values = Object.fromEntries(new FormData(form).entries());
+  const selectedEmails = [...selectedAnnouncementEmails];
+  const customEmails = String(values.customRecipients || "").split(/[\s,;]+/).map((email) => email.trim().toLowerCase()).filter(Boolean);
+  const recipients = [...new Set([...selectedEmails, ...customEmails])];
+  if (!recipients.length) {
+    alert.textContent = "Duyuru için en az bir kayıtlı alıcı seçin veya e-posta adresi yazın.";
+    alert.hidden = false;
+    return;
+  }
+  if (recipients.length > 100) {
+    alert.textContent = "Bir duyuruda en fazla 100 e-posta adresi seçilebilir.";
+    alert.hidden = false;
+    return;
+  }
   const scheduleDate = values.scheduledAt ? new Date(values.scheduledAt) : null;
   if (scheduleDate && Number.isNaN(scheduleDate.valueOf())) {
     alert.textContent = "Gönderim zamanı geçersiz.";
@@ -258,16 +309,18 @@ $("#announcement-form").addEventListener("submit", async (event) => {
   }
   const scheduledAt = scheduleDate ? scheduleDate.toISOString() : "";
   const when = scheduledAt ? ` ${values.scheduledAt.replace("T", " ")} tarihinde` : " hemen";
-  if (!window.confirm(`Bu duyuru, kayıtlı yarışmacıların e-posta adreslerine${when} gönderilecek. Devam edilsin mi?`)) return;
+  if (!window.confirm(`Bu duyuru yalnızca seçtiğiniz ${recipients.length} e-posta adresine${when} gönderilecek. Devam edilsin mi?`)) return;
   button.disabled = true;
   button.querySelector("span").textContent = "Gönderiliyor…";
   try {
     const result = await api("/api/admin/announcements", {
       method: "POST",
-      body: JSON.stringify({ subject: values.subject, message: values.message, eventAt: values.eventAt, scheduledAt }),
+      body: JSON.stringify({ subject: values.subject, message: values.message, eventAt: values.eventAt, scheduledAt, recipients }),
     });
     form.reset();
-    alert.textContent = result.scheduled ? "Duyuru seçtiğiniz tarih ve saate planlandı." : "Duyuru gönderimi başlatıldı.";
+    selectedAnnouncementEmails.clear();
+    renderAnnouncementRecipients();
+    alert.textContent = result.scheduled ? `Duyuru ${result.sent} alıcı için planlandı.` : `Duyuru ${result.sent} alıcıya gönderildi.`;
     alert.hidden = false;
   } catch (error) {
     alert.textContent = error.message;

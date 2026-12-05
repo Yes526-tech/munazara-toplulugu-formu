@@ -13,8 +13,9 @@ return [
     // Separate receiving mailbox for the public support form.
     'SUPPORT_EMAIL' => 'support@example.com',
 
-    // Optional until Resend and a verified sending domain are configured.
+    // Required for admin announcements: Resend API key + verified sender address.
     'RESEND_API_KEY' => '',
+    // Optional: used only to sync opted-in registration contacts into a Resend segment.
     'RESEND_SEGMENT_ID' => '',
     'EMAIL_FROM' => 'Selçuk Üniversitesi Münazara Topluluğu <bildirim@duyuru.selcukmunazaratoplulugu.com.tr>',
     'EMAIL_REPLY_TO' => '',

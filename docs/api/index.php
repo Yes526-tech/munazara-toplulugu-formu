@@ -470,12 +470,24 @@ function handleRegister(): never
 function handleAnnouncement(): never
 {
     if (!sameOrigin()) respond(['error' => 'İstek kaynağı doğrulanamadı.'], 403);
-    if (!emailReady()) respond(['error' => 'E-posta servisi henüz yapılandırılmadı.'], 503);
+    if (!emailSenderReady()) respond(['error' => 'E-posta gönderimi yapılandırılmamış. app-config.php içinde RESEND_API_KEY ve doğrulanmış EMAIL_FROM ayarlarını kontrol edin.'], 503);
     $body = requestBody();
     $subject = preg_replace('/\s+/u', ' ', trim((string)($body['subject'] ?? ''))) ?? '';
     $message = trim((string)($body['message'] ?? ''));
     $eventAt = trim((string)($body['eventAt'] ?? ''));
     $scheduledAt = trim((string)($body['scheduledAt'] ?? ''));
+    $recipients = $body['recipients'] ?? [];
+    if (!is_array($recipients)) respond(['error' => 'Alıcı listesi geçersiz.'], 400);
+    foreach ($recipients as $email) {
+        if (!is_string($email)) respond(['error' => 'Alıcı listesi geçersiz.'], 400);
+    }
+    $recipients = array_values(array_unique(array_map(static fn($email) => strtolower(trim($email)), $recipients)));
+    $recipients = array_values(array_filter($recipients, static fn($email) => $email !== ''));
+    if (!$recipients) respond(['error' => 'En az bir e-posta alıcısı seçin veya yazın.'], 400);
+    if (count($recipients) > 100) respond(['error' => 'Bir duyuruda en fazla 100 e-posta adresi seçilebilir.'], 400);
+    foreach ($recipients as $email) {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mbLen($email) > 254) respond(['error' => 'Alıcı listesinde geçersiz bir e-posta adresi var: ' . $email], 400);
+    }
     if (mbLen($subject) < 3 || mbLen($subject) > 120) respond(['error' => 'Konu 3–120 karakter arasında olmalı.'], 400);
     if (mbLen($message) < 10 || mbLen($message) > 5000) respond(['error' => 'Bilgilendirme metni 10–5000 karakter arasında olmalı.'], 400);
     $eventDate = null;
@@ -488,27 +500,35 @@ function handleAnnouncement(): never
         try { $scheduled = new DateTimeImmutable($scheduledAt); }
         catch (Throwable) { respond(['error' => 'Gönderim zamanı geçersiz.'], 400); }
         if ($scheduled->getTimestamp() < time() + 60) respond(['error' => 'Gönderim zamanı en az bir dakika ileride olmalı.'], 400);
-    }
-    $pdo = db();
-    $people = $pdo->query('SELECT full_name AS fullName, email FROM registrations WHERE email_updates_accepted = 1')->fetchAll();
-    foreach ($people as $person) {
-        try { addEmailContact($person); }
-        catch (Throwable $error) { error_log('Announcement contact sync failed: ' . $error->getMessage()); respond(['error' => 'Duyuru alıcı listesi eşitlenemedi. Lütfen tekrar deneyin.'], 502); }
+        if ($scheduled->getTimestamp() > time() + 30 * 86400) respond(['error' => 'Duyuru en fazla 30 gün sonrasına planlanabilir.'], 400);
     }
     $htmlMessage = nl2br(html($message), false);
     $htmlEvent = $eventDate ? '<p style="padding:12px 16px;background:#f5f3ee"><strong>Etkinlik tarihi ve saati:</strong> ' . html($eventDate->format('d.m.Y · H:i')) . '</p>' : '';
-    $broadcast = [
-        'segment_id' => $config['RESEND_SEGMENT_ID'], 'from' => $config['EMAIL_FROM'], 'subject' => $subject,
-        'html' => '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#262720;line-height:1.7"><p>Merhaba {{{contact.first_name|yarışmacı}}},</p>' . $htmlEvent . '<p>' . $htmlMessage . '</p><p>Selçuk Üniversitesi Münazara Topluluğu</p><hr style="border:0;border-top:1px solid #ddd"><p style="font-size:12px;color:#777">Etkinlik e-posta bildirimlerini almak istemiyorsanız <a href="{{{RESEND_UNSUBSCRIBE_URL}}}">buradan abonelikten çıkabilirsiniz.</a></p></div>',
-        'send' => true,
-    ];
-    if ($scheduled) $broadcast['scheduled_at'] = $scheduled->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\\TH:i:s.v\\Z');
+    $htmlBody = '<!doctype html><html lang="tr"><body style="margin:0;padding:24px 12px;background:#f6f4ef;color:#20211f;font-family:Arial,Helvetica,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:620px;margin:0 auto"><tr><td style="padding:0 0 14px;text-align:center"><span style="font-size:10px;font-weight:700;letter-spacing:2px;color:#777970">SELÇUK ÜNİVERSİTESİ MÜNAZARA TOPLULUĞU</span></td></tr><tr><td style="background:#fffefa;border:1px solid #e1ddd4;border-top:4px solid #bd392a;padding:30px 28px"><h1 style="margin:0 0 16px;font-family:Georgia,serif;font-size:27px;line-height:1.2;color:#20211f">' . html($subject) . '</h1>' . $htmlEvent . '<div style="font-size:15px;line-height:1.8;color:#343530">' . $htmlMessage . '</div><p style="margin:26px 0 0;padding-top:17px;border-top:1px solid #e7e4dc;font-size:12px;line-height:1.6;color:#777970">Selçuk Üniversitesi Münazara Topluluğu</p></td></tr></table></body></html>';
+    $textBody = ($eventDate ? 'Etkinlik tarihi ve saati: ' . $eventDate->format('d.m.Y H:i') . "\n\n" : '') . $message . "\n\nSelçuk Üniversitesi Münazara Topluluğu";
+    $emails = [];
+    foreach ($recipients as $email) {
+        $payload = ['from' => $config['EMAIL_FROM'], 'to' => [$email], 'subject' => $subject, 'html' => $htmlBody, 'text' => $textBody];
+        if (!empty($config['EMAIL_REPLY_TO'])) $payload['reply_to'] = $config['EMAIL_REPLY_TO'];
+        if ($scheduled) $payload['scheduled_at'] = $scheduled->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\\TH:i:s.v\\Z');
+        $emails[] = $payload;
+    }
     try {
-        $result = resendRequest('/broadcasts', $broadcast);
-        respond(['ok' => true, 'scheduled' => (bool)$scheduled, 'broadcastId' => $result['id'] ?? ($result['data']['id'] ?? null)]);
+        if ($scheduled) {
+            $sent = 0;
+            foreach ($emails as $email) {
+                resendRequest('/emails', $email);
+                $sent++;
+            }
+            respond(['ok' => true, 'scheduled' => true, 'sent' => $sent]);
+        }
+        $result = resendRequest('/emails/batch', $emails);
+        $sent = $result['data'] ?? null;
+        if (!is_array($sent) || count($sent) !== count($emails)) throw new RuntimeException('Resend did not confirm all announcement messages.');
+        respond(['ok' => true, 'scheduled' => false, 'sent' => count($sent)]);
     } catch (Throwable $error) {
         error_log('Announcement send failed: ' . $error->getMessage());
-        respond(['error' => 'Duyuru gönderilemedi. E-posta servisi ayarlarını ve alıcı segmentini kontrol edin.'], 502);
+        respond(['error' => 'Duyuru gönderilemedi. Resend ayarlarını ve doğrulanmış gönderici adresini kontrol edin.'], 502);
     }
 }
 
@@ -711,7 +731,11 @@ try {
             $overview = $pdo->query("SELECT COUNT(*) AS totalTeams, COALESCE(SUM(review_status = 'pending'), 0) AS pendingTeams, COALESCE(SUM(review_status = 'approved'), 0) AS approvedTeams, COALESCE(SUM(review_status = 'rejected'), 0) AS rejectedTeams FROM teams")->fetch();
             $overview['participants'] = (int)$pdo->query('SELECT COUNT(*) FROM registrations')->fetchColumn();
             $mealCounts = $pdo->query('SELECT meal_preference AS mealPreference, COUNT(*) AS count FROM registrations GROUP BY meal_preference')->fetchAll();
-            respond(['entries' => $entries, 'overview' => $overview, 'mealCounts' => $mealCounts]);
+            respond(['entries' => $entries, 'overview' => $overview, 'mealCounts' => $mealCounts, 'emailConfigured' => emailSenderReady()]);
+        }
+        if ($path === '/api/admin/announcement-recipients' && $method === 'GET') {
+            $recipients = db()->query('SELECT r.full_name AS fullName, r.email, t.name AS teamName FROM registrations r JOIN teams t ON t.id = r.team_id WHERE r.email_updates_accepted = 1 ORDER BY t.name, r.participant_number')->fetchAll();
+            respond(['recipients' => $recipients]);
         }
         if ($method === 'GET' && preg_match('#^/api/admin/teams/(\d+)$#', $path, $match)) getAdminTeamDetails((int)$match[1]);
         if ($method === 'POST' && preg_match('#^/api/admin/teams/(\d+)/decision$#', $path, $match)) decideAdminTeam((int)$match[1]);

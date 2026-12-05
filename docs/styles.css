@@ -160,13 +160,29 @@ body.admin-route .admin-overview{margin:8px 0 28px;padding:22px 24px;border:1px 
 .email-announcements{margin:28px 0 34px;padding:24px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .email-announcements h3{font:600 22px/1.2 var(--serif);margin:10px 0 8px}
 .email-status{font-size:10px;color:#72746c;margin:0 0 18px}
+.email-status:empty{display:none}
+.recipient-picker{grid-column:1/-1;min-width:0;margin:0;padding:14px;border:1px solid #e2ded5;background:#fffefa}
+.recipient-picker legend{padding:0 7px;color:var(--ink);font:700 10px var(--sans)}
+.recipient-picker-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.recipient-picker-tools input{flex:1 1 220px;min-width:0;height:38px;padding:0 11px;border:1px solid #e2ded5;border-radius:7px;background:#fbfaf6;color:var(--ink);font:400 11px var(--sans)}
+.recipient-picker-tools .text-button{min-height:36px;padding:0 8px;font-size:9px}
+.recipient-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:230px;overflow:auto;padding:2px}
+.recipient-option{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid #ece9e2;background:#fbfaf6;cursor:pointer}
+.recipient-option:has(input:checked){border-color:#c68275;background:#fbf1ed}
+.recipient-option input{width:15px;height:15px;flex:0 0 auto;accent-color:var(--red)}
+.recipient-option span{display:grid;min-width:0;gap:3px}
+.recipient-option strong,.recipient-option small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recipient-option strong{font:700 10px var(--sans);color:var(--ink)}
+.recipient-option small{font:400 9px var(--sans);color:var(--muted)}
+.recipient-empty{grid-column:1/-1;margin:0;padding:13px;color:var(--muted);font-size:10px}
+.recipient-selection-count{margin:10px 0 0;color:var(--muted);font-size:9px}
 .announcement-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;max-width:780px}
 .announcement-form .field{min-width:0}
 .announcement-form .field:last-of-type{grid-column:1/-1}
 .announcement-form textarea{width:100%;min-height:118px;padding:12px 14px;border:1px solid #e2ded5;border-bottom-color:#c9c3b8;border-radius:8px;background:#fbfaf6;color:var(--ink);font:400 12px/1.6 var(--sans);resize:vertical}
 .announcement-form textarea:focus{outline:0;border-color:#c68275;box-shadow:0 0 0 3px #c23b2a12;background:#fffefa}
 .announcement-form .submit-button{grid-column:1/-1;justify-self:start}
-@media(max-width:650px){.announcement-form{grid-template-columns:1fr}.announcement-form .field:last-of-type,.announcement-form .submit-button{grid-column:auto}.announcement-form .submit-button{width:100%}}
+@media(max-width:650px){.announcement-form{grid-template-columns:1fr}.announcement-form .field:last-of-type,.announcement-form .submit-button,.recipient-picker{grid-column:auto}.announcement-form .submit-button{width:100%}.recipient-list{grid-template-columns:1fr}.recipient-picker-tools .text-button{flex:1 1 auto}}
 .fee-note{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:14px 0 16px;padding:12px 14px;border:1px solid #e7e5dd;border-left:2px solid var(--red);background:#fffefa}
 .fee-note span{font:700 10px var(--sans);color:var(--ink);white-space:nowrap}
 .fee-note p{margin:0;color:var(--muted);font-size:10px;line-height:1.6}
