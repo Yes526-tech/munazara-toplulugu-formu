@@ -270,27 +270,39 @@ function renderAdminEntries() {
     <td><strong>${escapeHTML(entry.teamName)}</strong></td>
     <td>${Number(entry.participantCount)} / 2</td>
     <td>${escapeHTML(entry.createdAt)}</td>
-    <td><button class="delete-entry" type="button" data-delete-team="${Number(entry.teamId)}" aria-label="${escapeHTML(entry.teamName)} takımını sil" ${currentDraw ? "disabled" : ""}>Takımı sil</button></td>
+    <td><button class="delete-entry" type="button" data-delete-team="${escapeHTML(entry.teamId)}" data-team-name="${escapeHTML(entry.teamName)}" aria-label="${escapeHTML(entry.teamName)} takımını sil" ${currentDraw ? "disabled" : ""}>Takımı sil</button></td>
   </tr>`).join("");
-  body.querySelectorAll("[data-delete-team]").forEach((button) => button.addEventListener("click", async () => {
-    const entry = adminEntries.find((item) => Number(item.teamId) === Number(button.dataset.deleteTeam));
-    if (!entry || !window.confirm(`${entry.teamName} takımının iki yarışmacı kaydını da silmek istiyor musunuz?`)) return;
-    const success = $("#delete-team-success");
-    const failure = $("#delete-team-error");
-    success.hidden = true;
-    failure.hidden = true;
-    try {
-      await api(`/api/admin/teams/${entry.teamId}`, { method: "DELETE" });
-      await loadAdminEntries();
-      await refreshPublicData();
-      success.textContent = "Takım ve yarışmacı kayıtları silindi.";
-      success.hidden = false;
-    } catch (error) {
-      failure.textContent = error.message;
-      failure.hidden = false;
-    }
-  }));
 }
+$("#admin-entries").addEventListener("click", async (event) => {
+  const button = event.target instanceof Element ? event.target.closest("[data-delete-team]") : null;
+  if (!button) return;
+  const teamId = button.dataset.deleteTeam || "";
+  const teamName = button.dataset.teamName || "Bu takım";
+  const success = $("#delete-team-success");
+  const failure = $("#delete-team-error");
+  if (!/^\d+$/.test(teamId)) {
+    failure.textContent = "Takım numarası okunamadı. Sayfayı yenileyip tekrar deneyin.";
+    failure.hidden = false;
+    return;
+  }
+  if (!window.confirm(`${teamName} takımının iki yarışmacı kaydını da silmek istiyor musunuz?`)) return;
+  success.hidden = true;
+  failure.hidden = true;
+  success.textContent = "Takım siliniyor…";
+  success.hidden = false;
+  button.disabled = true;
+  try {
+    await api(`/api/admin/teams/${teamId}`, { method: "DELETE" });
+    await loadAdminEntries();
+    await refreshPublicData();
+    success.textContent = "Takım ve yarışmacı kayıtları silindi.";
+  } catch (error) {
+    success.hidden = true;
+    failure.textContent = error.message;
+    failure.hidden = false;
+    button.disabled = false;
+  }
+});
 function renderDrawConsole() {
   const ready = registrationStats?.completeTeams >= 4 && registrationStats?.incompleteTeams === 0 && registrationStats?.remainder === 0;
   const consoleBox = $("#draw-console");
