@@ -6,8 +6,9 @@
 @media(max-width:600px){.launch-contact{margin-top:30px;padding:21px 17px}.contact-form{grid-template-columns:1fr;gap:12px}.contact-form .contact-message,.launch-contact-submit,.contact-status{grid-column:1}}
 .ui-icon{display:block;width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.instagram-arrow{display:grid;place-items:center;margin-left:auto;color:var(--red)}.instagram-arrow .ui-icon{width:22px;height:22px}
 .whatsapp-card{margin-top:12px;border-left-color:#27875b}.whatsapp-card:hover{border-color:#94c4a8}.whatsapp-card .instagram-icon{background:#eaf4ed;color:#27875b}
-.launch-year{width:fit-content;display:flex;align-items:center;gap:8px;margin:20px auto 0;padding:8px 12px;border:1px solid #e6ddd3;border-radius:999px;background:#fffefa;color:var(--red);font-size:9px;font-weight:700;letter-spacing:.12em}.launch-year .ui-icon{width:14px;height:14px}
-.launch-year+.launch-copy{margin-top:18px}
-@media(max-width:600px){.launch-year{margin-top:17px;padding:7px 10px;font-size:8px}.launch-year+.launch-copy{margin-top:16px}}
-.launch-brand{display:flex;flex-direction:column;align-items:center;gap:5px}.launch-brand-note{display:flex;align-items:center;gap:6px;margin:0;color:var(--red);font-size:8px;font-weight:700;letter-spacing:.12em;white-space:nowrap}.launch-brand-note:before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px #bd392a17}
-@media(max-width:600px){.launch-brand{gap:4px}.launch-brand-note{font-size:7px;letter-spacing:.1em}}
+.launch-year{width:fit-content;display:flex;align-items:center;gap:8px;margin:0 auto 17px;padding:8px 14px;border:1px solid #e6ddd3;border-radius:999px;background:#fffefa;color:var(--red);font:600 12px/1 var(--sans);letter-spacing:.18em}
+.launch-year+.launch-kicker{margin-bottom:23px}
+.coming-soon-banner{width:100%;min-height:clamp(78px,11vw,132px);display:grid;place-items:center;padding:16px 22px;background:var(--ink);color:#fffefa;text-align:center}
+.coming-soon-banner span{font:600 clamp(28px,5.4vw,68px)/1.05 var(--serif);letter-spacing:-.035em}
+.launch-header img{width:76px;height:76px;border:0;border-radius:0;background:transparent;object-fit:contain;padding:0}
+@media(max-width:600px){.launch-year{margin-bottom:15px;padding:7px 12px;font-size:11px}.launch-year+.launch-kicker{margin-bottom:20px}.launch-header img{width:58px;height:58px}}
