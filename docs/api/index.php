@@ -525,8 +525,14 @@ function handleDeleteTeam(int $teamId): never
             $pdo->rollBack();
             respond(['error' => 'Kura çekildikten sonra kayıtlar değiştirilemez.'], 409);
         }
-        $delete = $pdo->prepare('DELETE FROM teams WHERE id = ?');
-        $delete->execute([$teamId]);
+        $deleteRegistrations = $pdo->prepare('DELETE FROM registrations WHERE team_id = ?');
+        $deleteRegistrations->execute([$teamId]);
+        $deleteTeam = $pdo->prepare('DELETE FROM teams WHERE id = ?');
+        $deleteTeam->execute([$teamId]);
+        if ($deleteTeam->rowCount() !== 1) {
+            $pdo->rollBack();
+            respond(['error' => 'Silinecek takım bulunamadı.'], 404);
+        }
         $pdo->commit();
         respond(['ok' => true]);
     } catch (Throwable $error) {

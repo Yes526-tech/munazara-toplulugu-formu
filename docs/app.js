@@ -370,9 +370,12 @@ $("#food-disclaimer-read-confirm").addEventListener("click", () => {
 if (adminRoute) {
   document.body.classList.add("admin-route");
   const routeLink = $("#admin-open");
-  routeLink.href = adminSubdomain ? "https://selcukmunazaratoplulugu.com.tr/" : "/";
-  routeLink.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5-7 7 7 7M8 12h12"/></svg> Ana sayfa';
-  $(".brand-logos").href = routeLink.href;
+  const homeUrl = adminSubdomain ? "https://selcukmunazaratoplulugu.com.tr/" : "/";
+  if (routeLink) {
+    routeLink.href = homeUrl;
+    routeLink.innerHTML = '<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m14.5 5-7 7 7 7M8 12h12"/></svg> Ana sayfa';
+  }
+  $(".brand-logos").href = homeUrl;
   adminLogin.hidden = false;
   loadAdminEntries();
 } else refreshPublicData();
