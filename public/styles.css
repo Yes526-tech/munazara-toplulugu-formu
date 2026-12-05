@@ -25,12 +25,17 @@ body .form-alert[hidden],body .success-panel[hidden],body .admin-panel[hidden]{d
 .eyebrow{justify-content:center;margin-bottom:20px}
 .hero h1{font-size:clamp(57px,8vw,96px);margin-bottom:19px}
 .hero-description{margin:0 auto 25px;max-width:570px;font-size:14px}
-.capacity-card{max-width:530px;margin:0 auto;text-align:center;padding:22px 24px;background:#fffefa;border:1px solid #e7e5dd;box-shadow:var(--shadow)}
-.capacity-copy{display:flex;align-items:baseline;justify-content:center;gap:9px;color:#73756d;font-size:13px}
-.capacity-copy strong{font:700 42px/1 var(--serif);letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums}
-.capacity-track{height:4px;background:#eae8e1;margin:12px 0 9px;overflow:hidden}
-.capacity-track span{display:block;height:100%;width:0;background:var(--red);transition:width .3s ease}
-.capacity-foot{display:flex;justify-content:space-between;color:#86877f;font-size:9px}
+.capacity-card{display:flex;align-items:center;gap:17px;width:min(100%,560px);margin:0 auto;padding:19px 22px;text-align:left;background:linear-gradient(120deg,#fffefa 15%,#f1efe8 100%);border:1px solid #e5e2d8;border-radius:14px;box-shadow:0 16px 38px #23261b0a}
+.capacity-emblem{width:48px;height:48px;flex:0 0 auto;display:grid;place-items:center;border-radius:13px;background:#28392f;color:#fff}
+.capacity-emblem svg{width:25px;height:25px;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.capacity-copy{display:grid;gap:3px;flex:1;min-width:0}
+.capacity-label{font-size:8px;font-weight:700;letter-spacing:.16em;color:#85867e}
+.capacity-value{display:flex;align-items:baseline;gap:9px;color:#73756d}
+.capacity-copy strong{font:600 43px/1 var(--serif);letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums;transition:color .2s}
+.capacity-value span{font-size:12px;color:#73756d}
+.capacity-caption{font-size:9px;color:#85867e}
+.capacity-live{display:flex;align-items:center;gap:6px;flex:0 0 auto;padding:7px 9px;border-radius:99px;background:#eaf1eb;color:#35694e;font-size:8px;font-weight:700;letter-spacing:.08em}
+.capacity-live i{width:6px;height:6px;border-radius:50%;background:#4a9568;box-shadow:0 0 0 3px #4a95681a}
 .capacity-foot b{color:var(--ink)}
 .registration-layout{display:block;padding:27px 0 70px}
 .form-panel{max-width:760px;margin:0 auto;padding:36px 42px 34px}
@@ -84,8 +89,9 @@ body .form-alert[hidden],body .success-panel[hidden],body .admin-panel[hidden]{d
   .eyebrow{font-size:8px}
   .hero h1{font-size:clamp(48px,12vw,70px)}
   .hero-description{font-size:11px}
-  .capacity-card{padding:17px 16px}
-  .capacity-copy strong{font-size:36px}
+  .capacity-card{gap:13px;padding:16px}
+  .capacity-emblem{width:42px;height:42px}
+  .capacity-copy strong{font-size:37px}
   .registration-layout{padding:20px 0 48px}
   .form-panel{padding:24px 19px}
   .participant-option{padding:9px;gap:8px}
@@ -119,8 +125,6 @@ body .form-alert[hidden],body .success-panel[hidden],body .admin-panel[hidden]{d
 .form-bottom .submit-button{margin:0}
 .privacy-check{margin-top:18px}
 .submit-button:disabled{opacity:.48;cursor:not-allowed}
-.capacity-copy span{font-size:11px}
-.capacity-foot{padding-top:12px;border-top:1px solid #e9e7e0}
 @media(max-width:650px){.participant-card{padding:13px}.participant-fields{gap:13px 9px}}
 @media(max-width:480px){.form-bottom{align-items:stretch;flex-direction:column}.form-bottom .submit-button{width:100%;justify-content:center}}
 @media(max-width:420px){.participant-fields{grid-template-columns:1fr}.participant-fields .meal-fieldset{grid-column:1}}
